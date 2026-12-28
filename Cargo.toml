@@ -1,0 +1,76 @@
+[package]
+name = "cliparium"
+version = "0.5.0"
+description = "Private clipboard manager for Windows that sorts what you copy into coloured drawers"
+repository = "https://github.com/Cris9870/cliparium"
+license = "MIT"
+publish = false
+edition = "2024"
+
+[lib]
+# The `_lib` suffix avoids a name clash between the lib and bin targets on Windows (cargo#8519).
+name = "cliparium_lib"
+
+[build-dependencies]
+# Puts the icon, the manifest and the version into the .exe.
+embed-resource = "3"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+rusqlite = { version = "0.44", features = ["bundled-sqlcipher-vendored-openssl"] }
+getrandom = "0.4"
+zeroize = "1"
+sha2 = "0.11"
+regex = "1"
+unicode-normalization = "0.1"
+image = { version = "0.25", default-features = false, features = ["png", "bmp"] }
+chacha20poly1305 = { version = "0.11", features = ["zeroize"] }
+hkdf = "0.13"
+windows-numerics = "0.3"
+windows = { version = "0.62", features = [
+    "Foundation_Numerics",
+    "Win32_Foundation",
+    "Win32_Graphics_Direct2D",
+    "Win32_Graphics_Direct2D_Common",
+    "Win32_Graphics_DirectWrite",
+    "Win32_Graphics_Dwm",
+    "Win32_Graphics_Dxgi_Common",
+    "Win32_Graphics_Gdi",
+    "Win32_Security",
+    "Win32_Security_Cryptography",
+    "Win32_Storage_FileSystem",
+    "Win32_System_DataExchange",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Memory",
+    "Win32_System_Ole",
+    "Win32_System_Registry",
+    "Win32_System_SystemServices",
+    "Win32_System_Diagnostics_Debug",
+    "Win32_System_Threading",
+    "Win32_System_Time",
+    "Win32_UI_Controls",
+    "Win32_UI_HiDpi",
+    "Win32_UI_Input",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+[dev-dependencies]
+tempfile = "3"
+# Only for the picture of the settings window (a test).
+windows = { version = "0.62", features = ["Win32_Storage_Xps"] }
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = 3
+panic = "abort"
+strip = true
+
+# Like release, but development-only settings (CLIPARIUM_DATA_DIR) still work:
+# used to measure the installed app's speed on a made-up 100,000-item history.
+[profile.perf]
+inherits = "release"
+debug-assertions = true

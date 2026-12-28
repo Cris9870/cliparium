@@ -1,0 +1,149 @@
+<div align="center">
+
+<img src="docs/images/logo.png" width="96" alt="Cliparium logo: a small chest with three coloured drawers">
+
+# Cliparium
+
+**Everything you copy, sorted into coloured drawers.**<br>
+A fast, private clipboard manager for Windows 11.
+
+**English** · [Español](README.es.md)
+
+<a href="https://github.com/Cris9870/cliparium/releases/latest/download/Cliparium-Setup.exe"><img src="docs/images/download-en.png" width="360" alt="Download Cliparium for Windows"></a>
+
+[![Latest version](https://img.shields.io/github/v/release/Cris9870/cliparium?style=flat-square&label=version&color=1d5be0)](https://github.com/Cris9870/cliparium/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/Cris9870/cliparium/total?style=flat-square&color=0c7a3e)](https://github.com/Cris9870/cliparium/releases)
+[![MIT license](https://img.shields.io/github/license/Cris9870/cliparium?style=flat-square&color=c93a14)](LICENSE)
+
+<img src="docs/images/hero.png" width="900" alt="Three Cliparium windows: code in the dark theme, the full history in the original theme and images in the vivid theme">
+
+</div>
+
+Copy as usual. When you need something back, press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd>, pick it and press <kbd>Enter</kbd>: it is pasted right where you were typing.
+
+> [!NOTE]
+> The interface is in Spanish for now. An English version is the most wanted contribution: see [Contributing](#contributing).
+
+## Why Cliparium
+
+- 🗂️ **It sorts itself.** Links, text, code, commands and images each go to their own drawer.
+- ⚡ **It opens instantly**, next to your text cursor, even with 100,000 items.
+- 🔎 **You just type to search.** Accents and capitals don't matter.
+- ⭐ **Favourites** keep what you paste every day in one place.
+- 🔒 **It never goes online.** No account, no telemetry, no updater, and the history is encrypted on your disk.
+- 🎨 **Six themes**, including dark and high contrast.
+- 🪶 **One small program.** Native Windows code, no browser inside.
+
+## See it in action
+
+<div align="center">
+<img src="docs/images/demo.gif" width="420" alt="Moving through the history, searching, changing drawers and changing themes">
+</div>
+
+| Search as you type | Jump to any month | Favourites at hand |
+| :---: | :---: | :---: |
+| <img src="docs/images/search.png" width="270" alt="Search results for cafe, with matches counted in every drawer"> | <img src="docs/images/months.png" width="270" alt="Month picker with the number of items in each month"> | <img src="docs/images/favorites.png" width="270" alt="Favourites drawer with code, a colour, a link and an image"> |
+
+## Install
+
+1. **[Download Cliparium-Setup.exe](https://github.com/Cris9870/cliparium/releases/latest/download/Cliparium-Setup.exe)** and open it. It installs for your user only and doesn't ask for administrator rights.
+2. Copy a couple of things.
+3. Press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd> wherever you want to paste.
+
+Cliparium waits in the tray, next to the clock, and starts with Windows. You can turn that off in the settings.
+
+<details>
+<summary><b>Windows says it "protected your PC"?</b></summary>
+<br>
+
+The installer isn't signed with a paid certificate, so Windows SmartScreen may warn you the first time. Choose **More info → Run anyway**. To check that your file is the original, compare its SHA-256 with the one published in the [release](https://github.com/Cris9870/cliparium/releases/latest):
+
+```powershell
+Get-FileHash .\Cliparium-Setup.exe
+```
+
+You can also [build it yourself](#build-from-source).
+
+</details>
+
+## Keyboard
+
+| Key | What it does |
+| --- | --- |
+| <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd> | Open or close (you can change it) |
+| <kbd>↑</kbd> <kbd>↓</kbd> | Move through the list |
+| <kbd>←</kbd> <kbd>→</kbd> | Change drawer |
+| <kbd>Enter</kbd> or click | Paste |
+| Any letter | Search |
+| <kbd>Page Up</kbd> <kbd>Page Down</kbd> | Previous or next month |
+| <kbd>Ctrl</kbd>+<kbd>D</kbd> | Add to favourites, or remove |
+| <kbd>Delete</kbd> | Delete, with 5 seconds to undo (<kbd>Ctrl</kbd>+<kbd>Z</kbd>) |
+| <kbd>Esc</kbd> | Close |
+
+With the mouse: right-click an item to move it to another drawer, and drag the header to move the window.
+
+## Themes
+
+<div align="center">
+<img src="docs/images/themes.png" width="860" alt="The six themes: Original, Noche (dark), Lienzo (white), Vivo (vivid), Contraste (high contrast) and Tintes (paper tones)">
+</div>
+
+*Original*, *Noche* (dark), *Lienzo* (white), *Vivo* (vivid), *Contraste* (high contrast) and *Tintes* (paper tones). *Automático* follows the light or dark mode of Windows.
+
+## Privacy
+
+Your clipboard holds passwords, addresses and private messages, so Cliparium is strict about it:
+
+- **No connections.** It has no networking code of its own: nothing to send, nowhere to send it.
+- **Encrypted on disk.** Text, images, thumbnails and the search index, with SQLCipher (AES-256) and XChaCha20-Poly1305. The key is protected by your Windows account.
+- **Passwords are skipped** when the password manager marks them as sensitive. 1Password, Bitwarden, KeePass and others are also excluded by name, and you can add any program.
+- **Nothing is deleted behind your back.** The history stays until you delete it or set a limit for images.
+
+<div align="center">
+<img src="docs/images/settings.png" width="760" alt="Settings: shortcut, start with Windows, image limit, history, excluded programs and theme">
+</div>
+
+<details>
+<summary><b>Good to know</b></summary>
+<br>
+
+- Browser extensions of password managers don't always mark what they copy as sensitive. If you use one, exclude the browser or delete the copy with <kbd>Delete</kbd>.
+- The key only works with your Windows user on that computer. Copying the data folder to another PC doesn't recover the history.
+- Data is stored in `%LOCALAPPDATA%\com.cajones.app` (the app used to be called Cajones).
+- Text is saved without formatting. Files copied in File Explorer and images over 64 megapixels are not saved.
+- It can't paste into programs running as administrator. The item stays copied, and you can paste it with <kbd>Ctrl</kbd>+<kbd>V</kbd>.
+- Screen readers can't read the main list yet.
+- It is made for Windows 11 (64-bit) and hasn't been tested on Windows 10.
+
+</details>
+
+**Uninstall** from *Settings → Apps → Installed apps*. Your history is kept unless you tick the box to delete it.
+
+## Build from source
+
+You need Rust (MSVC), Visual Studio with the C++ tools, [Strawberry Perl](https://strawberryperl.com) (to compile OpenSSL) and NSIS 3 for the installer. From PowerShell:
+
+```powershell
+git clone https://github.com/Cris9870/cliparium
+cd cliparium
+cargo test
+.\installer\build.ps1   # target\release\Cliparium-Setup.exe
+```
+
+The first build takes several minutes, because SQLCipher and OpenSSL are compiled from source. If Perl isn't in `C:\Strawberry`, change its path in `.cargo/config.toml`. The code is explained in [CLAUDE.md](CLAUDE.md) (in Spanish).
+
+## Contributing
+
+Ideas, bug reports and pull requests are welcome, in English or Spanish. [Open an issue](https://github.com/Cris9870/cliparium/issues) before a big change so we can talk it over. Good places to start:
+
+- **An English interface**, and other languages after it.
+- Reading the main list with screen readers.
+- Testing on Windows 10.
+
+Please don't paste real clipboard contents in your reports.
+
+If Cliparium is useful to you, a ⭐ helps other people find it.
+
+## License
+
+[MIT](LICENSE). It includes the Onest and DM Mono fonts, SQLCipher, OpenSSL and other open source work: see [THIRD-PARTY-LICENSES.txt](THIRD-PARTY-LICENSES.txt).

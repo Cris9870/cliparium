@@ -1,0 +1,7 @@
+[env]
+# openssl-src needs a native Windows Perl; Git Bash ships an MSYS one that breaks the MSVC build.
+OPENSSL_SRC_PERL = 'C:/Strawberry/perl/bin/perl.exe'
+
+# The C runtime goes inside the exe: VCRUNTIME140.dll does not come with Windows.
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]

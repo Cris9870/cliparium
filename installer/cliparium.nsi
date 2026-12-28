@@ -1,0 +1,153 @@
+; Installer of Cliparium, for the current user only (no administrator rights).
+; Build it with installer\build.ps1.
+
+Unicode true
+!include MUI2.nsh
+!include LogicLib.nsh
+
+!ifndef VERSION
+  !error "Use installer\build.ps1"
+!endif
+; Tests give another name, so they never touch an installed copy.
+!ifndef PRODUCT
+  !define PRODUCT "Cliparium"
+!endif
+; Name and window of the versions before 0.5.0.
+!ifndef OLD
+  !define OLD "Cajones"
+!endif
+!ifndef PANEL
+  !define PANEL "ClipariumPanel"
+  !define OLD_PANEL "CajonesPanel"
+!endif
+!define RUN_KEY "Software\Microsoft\Windows\CurrentVersion\Run"
+!define OLD_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\${OLD}"
+!define UNINSTALL_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\${PRODUCT}"
+!define DATA "$LOCALAPPDATA\com.cajones.app"
+; MSG_QUIT in src\ui\main_window.rs: WM_APP + 4.
+!define MSG_QUIT 0x8004
+
+Name "${PRODUCT}"
+OutFile "${OUTPUT}"
+InstallDir "$LOCALAPPDATA\${PRODUCT}"
+InstallDirRegKey HKCU "${UNINSTALL_KEY}" "InstallLocation"
+RequestExecutionLevel user
+SetCompressor /SOLID lzma
+ManifestDPIAware true
+
+VIProductVersion "${VERSION}.0"
+VIAddVersionKey "ProductName" "${PRODUCT}"
+VIAddVersionKey "FileDescription" "Instalador de ${PRODUCT}"
+VIAddVersionKey "FileVersion" "${VERSION}"
+VIAddVersionKey "LegalCopyright" ""
+
+!define MUI_ICON "..\icons\icon.ico"
+!define MUI_UNICON "..\icons\icon.ico"
+!define MUI_FINISHPAGE_RUN "$INSTDIR\cliparium.exe"
+!insertmacro MUI_PAGE_INSTFILES
+!insertmacro MUI_PAGE_FINISH
+!insertmacro MUI_UNPAGE_COMPONENTS
+!insertmacro MUI_UNPAGE_INSTFILES
+!insertmacro MUI_LANGUAGE "Spanish"
+
+; Asks the running app to close, and waits until its file can be replaced.
+!macro CloseApp un
+Function ${un}CloseApp
+  FindWindow $0 "${PANEL}"
+  ${If} $0 <> 0
+    SendMessage $0 ${MSG_QUIT} 0 0 /TIMEOUT=2000
+  ${EndIf}
+  Push "$INSTDIR\cliparium.exe"
+  Call ${un}WaitFree
+FunctionEnd
+Function ${un}WaitFree
+  Pop $3
+  StrCpy $1 0
+  ${DoWhile} ${FileExists} "$3"
+    ClearErrors
+    FileOpen $2 "$3" a
+    ${IfNot} ${Errors}
+      FileClose $2
+      ${ExitDo}
+    ${EndIf}
+    IntOp $1 $1 + 1
+    ${If} $1 > 40
+      MessageBox MB_OK|MB_ICONSTOP "La app sigue abierta. Ciérrala desde la bandeja (Salir) y vuelve a intentarlo." /SD IDOK
+      Abort
+    ${EndIf}
+    Sleep 250
+  ${Loop}
+FunctionEnd
+!macroend
+!insertmacro CloseApp ""
+!insertmacro CloseApp "un."
+
+; Before 0.5.0 the app was called Cajones. The history stays where it is.
+Function RemoveOldName
+  ReadRegStr $4 HKCU "${OLD_KEY}" "InstallLocation"
+  ${If} $4 == ""
+    Return
+  ${EndIf}
+  FindWindow $0 "${OLD_PANEL}"
+  ${If} $0 <> 0
+    SendMessage $0 ${MSG_QUIT} 0 0 /TIMEOUT=2000
+  ${EndIf}
+  Push "$4\cajones.exe"
+  Call WaitFree
+  Delete "$4\cajones.exe"
+  Delete "$4\uninstall.exe"
+  RMDir "$4"
+  Delete "$SMPROGRAMS\${OLD}.lnk"
+  DeleteRegKey HKCU "${OLD_KEY}"
+  ; The app gives this value its new name the first time it runs.
+  ReadRegStr $5 HKCU "${RUN_KEY}" "${OLD}"
+  ${If} $5 != ""
+    WriteRegStr HKCU "${RUN_KEY}" "${OLD}" '"$INSTDIR\cliparium.exe"'
+  ${EndIf}
+FunctionEnd
+
+Section "-Cliparium"
+  Call CloseApp
+  SetOutPath "$INSTDIR"
+  File "/oname=cliparium.exe" "${EXE}"
+  Call RemoveOldName
+  WriteUninstaller "$INSTDIR\uninstall.exe"
+  CreateShortcut "$SMPROGRAMS\${PRODUCT}.lnk" "$INSTDIR\cliparium.exe"
+
+  WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayName" "${PRODUCT}"
+  WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayVersion" "${VERSION}"
+  WriteRegStr HKCU "${UNINSTALL_KEY}" "Publisher" "${PRODUCT}"
+  WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayIcon" "$INSTDIR\cliparium.exe"
+  WriteRegStr HKCU "${UNINSTALL_KEY}" "InstallLocation" "$INSTDIR"
+  WriteRegStr HKCU "${UNINSTALL_KEY}" "UninstallString" '"$INSTDIR\uninstall.exe"'
+  WriteRegStr HKCU "${UNINSTALL_KEY}" "QuietUninstallString" '"$INSTDIR\uninstall.exe" /S'
+  WriteRegDWORD HKCU "${UNINSTALL_KEY}" "NoModify" 1
+  WriteRegDWORD HKCU "${UNINSTALL_KEY}" "NoRepair" 1
+  WriteRegStr HKCU "${UNINSTALL_KEY}" "URLInfoAbout" "https://github.com/Cris9870/cliparium"
+  SectionGetSize 0 $0
+  WriteRegDWORD HKCU "${UNINSTALL_KEY}" "EstimatedSize" $0
+SectionEnd
+
+Section "un.Programa"
+  SectionIn RO
+  Call un.CloseApp
+  Delete "$INSTDIR\cliparium.exe"
+  Delete "$INSTDIR\uninstall.exe"
+  RMDir "$INSTDIR"
+  Delete "$SMPROGRAMS\${PRODUCT}.lnk"
+  DeleteRegValue HKCU "${RUN_KEY}" "${PRODUCT}"
+  DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run" "${PRODUCT}"
+  DeleteRegKey HKCU "${UNINSTALL_KEY}"
+SectionEnd
+
+; Not selected: the history stays unless the user asks for the opposite, and a
+; silent uninstall never removes it.
+Section /o "un.Borrar también el historial" SectionHistory
+  MessageBox MB_YESNO|MB_ICONEXCLAMATION|MB_DEFBUTTON2 "Se borrará todo el historial guardado. No se puede deshacer.$\n$\n¿Borrar el historial?" /SD IDNO IDNO keep
+  RMDir /r "${DATA}"
+  keep:
+SectionEnd
+
+!insertmacro MUI_UNFUNCTION_DESCRIPTION_BEGIN
+  !insertmacro MUI_DESCRIPTION_TEXT ${SectionHistory} "Si no lo marcas, el historial se conserva para la próxima instalación."
+!insertmacro MUI_FUNCTION_DESCRIPTION_END
