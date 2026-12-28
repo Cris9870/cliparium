@@ -33,6 +33,21 @@ Copy as usual. When you need something back, press <kbd>Ctrl</kbd>+<kbd>Shift</k
 - 🌍 **In English and Spanish.** It follows the language of Windows.
 - 🦀 **Written in Rust.** One native program: no Electron, no browser inside, nothing else to install.
 
+## Cliparium vs. the Windows clipboard
+
+|  | Windows (<kbd>Win</kbd>+<kbd>V</kbd>) | **Cliparium** |
+| --- | :---: | :---: |
+| How much it remembers | 25 items | ✅ **No item limit** |
+| After restarting the PC | Only what you pinned | ✅ **Everything** |
+| Search what you copied | ❌ | ✅ **Just type** |
+| Sorted by type | ❌ | ✅ **Five drawers, automatically** |
+| Go back to a date | ❌ | ✅ **Any month** |
+| Leave out the programs you choose | ❌ | ✅ |
+| Themes | Light and dark | ✅ **Six** |
+| Sync between devices | ✅ Optional, with an account | ❌ Nothing leaves your PC |
+
+<sub>Windows 11 in December 2026, according to [Microsoft](https://support.microsoft.com/en-us/windows/using-the-clipboard-30375039-ce71-9fe4-5b30-21b7aab6b13f) and published guides. Both can be used at the same time. If you need sync or text with its formatting, <kbd>Win</kbd>+<kbd>V</kbd> is the better fit.</sub>
+
 ## See it in action
 
 <div align="center">

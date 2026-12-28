@@ -33,6 +33,21 @@ Copia como siempre. Cuando necesites recuperar algo, pulsa <kbd>Ctrl</kbd>+<kbd>
 - 🌍 **En español y en inglés**, según el idioma de Windows.
 - 🦀 **Escrito en Rust.** Un solo programa nativo: sin Electron, sin un navegador dentro y sin nada más que instalar.
 
+## Cliparium frente al portapapeles de Windows
+
+|  | Windows (<kbd>Win</kbd>+<kbd>V</kbd>) | **Cliparium** |
+| --- | :---: | :---: |
+| Cuánto recuerda | 25 elementos | ✅ **Sin límite de elementos** |
+| Al reiniciar el PC | Solo lo que fijaste | ✅ **Todo** |
+| Buscar en lo copiado | ❌ | ✅ **Solo escribe** |
+| Ordenado por tipo | ❌ | ✅ **Cinco cajones, automático** |
+| Volver a una fecha | ❌ | ✅ **Cualquier mes** |
+| Excluir los programas que elijas | ❌ | ✅ |
+| Temas | Claro y oscuro | ✅ **Seis** |
+| Sincronizar entre dispositivos | ✅ Opcional, con una cuenta | ❌ Nada sale de tu PC |
+
+<sub>Windows 11 en diciembre de 2026, según [Microsoft](https://support.microsoft.com/es-es/windows/using-the-clipboard-30375039-ce71-9fe4-5b30-21b7aab6b13f) y guías publicadas. Puedes usar los dos a la vez. Si necesitas sincronizar o conservar el formato del texto, te conviene <kbd>Win</kbd>+<kbd>V</kbd>.</sub>
+
 ## Míralo en acción
 
 <div align="center">
