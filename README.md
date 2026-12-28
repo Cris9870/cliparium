@@ -140,7 +140,7 @@ cargo test
 .\installer\build.ps1   # target\release\Cliparium-Setup.exe
 ```
 
-The first build takes several minutes, because SQLCipher and OpenSSL are compiled from source. If Perl isn't in `C:\Strawberry`, change its path in `.cargo/config.toml`. The code is explained in [CLAUDE.md](CLAUDE.md) (in Spanish).
+The first build takes several minutes, because SQLCipher and OpenSSL are compiled from source. If Perl isn't in `C:\Strawberry`, change its path in `.cargo/config.toml`.
 
 ## Contributing
 
