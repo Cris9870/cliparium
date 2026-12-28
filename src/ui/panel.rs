@@ -540,6 +540,19 @@ impl Panel {
         self.pressed == Some(Hit::Header)
     }
 
+    /// Mouse moved with no button down, or the list moved under it: the item there gets
+    /// selected. Returns whether the selection changed.
+    pub fn hover(&mut self, x: f64, y: f64) -> bool {
+        match self.hit(x, y) {
+            // Like `press`, never scrolls: a row cut by the edge stays where it is.
+            Hit::Item(index) if self.pressed.is_none() && index != self.selected => {
+                self.selected = index;
+                true
+            }
+            _ => false,
+        }
+    }
+
     /// Mouse moved with the left button down.
     pub fn drag(&mut self, y: f64) -> bool {
         let dragging = self.pressed == Some(Hit::ScrollTrack);
@@ -798,6 +811,44 @@ mod tests {
         let id = p.selected_item().unwrap().id;
         assert_eq!(p.release(120.0, y(1.0)), [Action::Paste(id)]);
         assert_eq!(p.key(Key::Enter), Some(vec![Action::Paste(id)]));
+    }
+
+    #[test]
+    fn the_selection_follows_the_mouse() {
+        let (_dir, mut p) = panel(FEW);
+        let y = |row: f64| HEADER_HEIGHT + 32.0 + row * 40.0 + 5.0;
+        assert!(p.hover(100.0, y(1.0)));
+        assert_eq!(preview(&mut p), "git pull");
+        assert!(!p.hover(140.0, y(1.0)), "same row: nothing to draw");
+        for (x, y) in [(20.0, y(2.0)), (100.0, 20.0), (100.0, HEADER_HEIGHT + 10.0), (100.0, HEIGHT - 40.0), (-1.0, -1.0)] {
+            assert!(!p.hover(x, y), "drawers, header, titles and empty space select nothing");
+        }
+        assert_eq!(p.selected, 1, "leaving the row keeps it for Enter");
+        p.key(Key::Down);
+        assert_eq!(p.selected, 2, "the arrows go on from there");
+        p.press(100.0, y(0.0));
+        assert!(!p.hover(100.0, y(1.0)), "not while a button is held");
+        p.release(100.0, y(1.0));
+        p.open_months();
+        assert!(!p.hover(100.0, y(1.0)), "the list is behind the picker");
+    }
+
+    #[test]
+    fn the_mouse_never_scrolls_the_list() {
+        let texts: Vec<String> = (0..60).map(|i| format!("texto {i}")).collect();
+        let texts: Vec<(&str, Drawer)> = texts.iter().map(|t| (t.as_str(), Drawer::Texts)).collect();
+        let (_dir, mut p) = panel(&texts);
+        p.wheel(130.0, false);
+        let (scroll, before) = (p.scroll, p.selected);
+        for y in [HEADER_HEIGHT + 1.0, HEIGHT - 1.0] {
+            assert!(p.hover(100.0, y), "a row cut by the edge");
+            assert_eq!(p.scroll, scroll);
+        }
+        assert_ne!(p.selected, before);
+        // The list moves under a mouse that stays still.
+        let selected = p.selected;
+        p.wheel(200.0, false);
+        assert!(p.hover(100.0, HEIGHT - 1.0) && p.selected > selected);
     }
 
     #[test]

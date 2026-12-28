@@ -1,6 +1,6 @@
 [package]
 name = "cliparium"
-version = "0.6.0"
+version = "0.6.1"
 description = "Private clipboard manager for Windows that sorts what you copy into coloured drawers"
 repository = "https://github.com/Cris9870/cliparium"
 license = "MIT"

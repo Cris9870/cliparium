@@ -99,6 +99,9 @@ thread_local! {
     static FLOATING: Cell<bool> = const { Cell::new(false) };
     /// Point of the header held to move the window, in logical pixels.
     static MOVING: Cell<Option<(f64, f64)>> = const { Cell::new(None) };
+    /// Where the mouse was when the window opened or a key was pressed. Until it moves away
+    /// from there, it does not select: it may just be lying under the window.
+    static RESTING: Cell<Option<POINT>> = const { Cell::new(None) };
     static MENU_OPEN: Cell<bool> = const { Cell::new(false) };
     /// When the window last closed because it lost the focus.
     static BLUR_HIDDEN_AT: Cell<Option<Instant>> = const { Cell::new(None) };
@@ -333,6 +336,7 @@ fn bring_up() {
         && keys::start(shortcut);
     FLOATING.set(floating);
     VISIBLE.set(true);
+    rest_mouse();
     unsafe {
         let style = WS_EX_TOOLWINDOW | WS_EX_TOPMOST | if floating { WS_EX_NOACTIVATE } else { WINDOW_EX_STYLE(0) };
         SetWindowLongPtrW(main(), GWL_EXSTYLE, style.0 as isize);
@@ -490,6 +494,50 @@ fn move_window() {
     }
 }
 
+// ---------------------------------------------------------------- item under the mouse
+
+fn mouse() -> Option<POINT> {
+    let mut mouse = POINT::default();
+    unsafe { GetCursorPos(&mut mouse) }.is_ok().then_some(mouse)
+}
+
+fn rest_mouse() {
+    RESTING.set(mouse());
+}
+
+/// Selects the item under the mouse, given in screen pixels.
+fn hover(mut mouse: POINT) {
+    if MENU_OPEN.get() {
+        return;
+    }
+    let Some(dpi) = with(|ui| ui.dpi) else { return };
+    if let Some(rest) = RESTING.get() {
+        // Windows also says that it moved when only the window did.
+        let near = scale(4.0, dpi);
+        if (mouse.x - rest.x).abs() <= near && (mouse.y - rest.y).abs() <= near {
+            return;
+        }
+        RESTING.set(None);
+    }
+    let _ = unsafe { ScreenToClient(main(), &mut mouse) };
+    let factor = 96.0 / dpi as f64;
+    let changed = with(|ui| {
+        let changed = ui.panel.hover(mouse.x as f64 * factor, mouse.y as f64 * factor);
+        ui.dirty |= changed;
+        changed
+    });
+    if changed == Some(true) {
+        redraw();
+    }
+}
+
+/// The list moved: another item may be under the mouse.
+fn hover_again() {
+    if let Some(mouse) = mouse() {
+        hover(mouse);
+    }
+}
+
 // ---------------------------------------------------------------- shortcut
 
 pub fn has_shortcut() -> bool {
@@ -601,6 +649,7 @@ fn paste_done(result: usize) {
 }
 
 fn on_key(key: VIRTUAL_KEY) -> bool {
+    rest_mouse();
     let down = |k: VIRTUAL_KEY| unsafe { GetKeyState(k.0 as i32) } < 0;
     if key == VK_APPS || (key == VK_F10 && down(VK_SHIFT)) {
         menu_for_selection();
@@ -651,6 +700,8 @@ fn on_wheel(wparam: WPARAM) {
     if moving == Some(true) {
         unsafe { SetTimer(Some(main()), TIMER_SCROLL, 10, None) };
     }
+    RESTING.set(None);
+    hover_again();
     redraw();
 }
 
@@ -687,6 +738,7 @@ fn on_timer(id: usize) {
             if moving != Some(true) {
                 stop(id);
             }
+            hover_again();
             redraw();
         }
         _ => {}
@@ -1113,6 +1165,11 @@ unsafe extern "system" fn window_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lpar
                 event(|_| Vec::new());
             }
         }
+        WM_MOUSEMOVE => {
+            let mut mouse = POINT { x: lparam.0 as i16 as i32, y: (lparam.0 >> 16) as i16 as i32 };
+            let _ = unsafe { ClientToScreen(hwnd, &mut mouse) };
+            hover(mouse);
+        }
         WM_LBUTTONUP => {
             let (x, y) = logical();
             MOVING.set(None);
@@ -1157,6 +1214,7 @@ unsafe extern "system" fn window_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lpar
         WM_COMMAND if (wparam.0 & 0xffff) as i32 == EDIT_ID => {
             if (wparam.0 >> 16) as u32 == EN_CHANGE {
                 let text = edit_text();
+                rest_mouse();
                 event(|p| p.typed(&text));
             }
         }
@@ -1226,6 +1284,7 @@ pub fn open_settings() {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::store::{self, ContentKind, NewItem};
 
     fn place() -> (i32, i32) {
         let mut area = RECT::default();
@@ -1270,6 +1329,35 @@ mod tests {
         send(WM_MOUSEMOVE, LEFT_BUTTON_DOWN, at(200.0, 320.0));
         assert_eq!(place(), still, "the list is not a handle");
         send(WM_LBUTTONUP, 0, at(0.0, -50.0));
+
+        for text in ["uno", "dos", "tres"] {
+            let normalized = store::normalize(text);
+            app.store()
+                .save(&NewItem {
+                    drawer: Drawer::Texts,
+                    content: text,
+                    normalized: &normalized,
+                    source_exe: None,
+                    source_name: None,
+                    size: None,
+                    hash: store::content_hash(ContentKind::Text, text.as_bytes()),
+                    copied_at: crate::clipboard::now_ms(),
+                })
+                .unwrap();
+        }
+        with(|ui| ui.panel.reset());
+        let selected = || with(|ui| ui.panel.selected);
+        let row = |row: f32| at(150.0, panel::HEADER_HEIGHT as f32 + 32.0 + row * 40.0 + 20.0);
+        // The window opens under a mouse that is not moving.
+        let mut rest = POINT { x: row(1.0).0 as i16 as i32, y: (row(1.0).0 >> 16) as i16 as i32 };
+        let _ = unsafe { ClientToScreen(main(), &mut rest) };
+        RESTING.set(Some(rest));
+        send(WM_MOUSEMOVE, 0, row(1.0));
+        assert_eq!(selected(), Some(0));
+        send(WM_MOUSEMOVE, 0, row(2.0));
+        assert_eq!(selected(), Some(2));
+        send(WM_MOUSEMOVE, 0, row(1.0));
+        assert_eq!(selected(), Some(1), "once it moves, it selects anywhere");
 
         app.set_theme("noche").unwrap();
         assert_eq!(with(|ui| ui.panel.theme.id), Some("noche"));
