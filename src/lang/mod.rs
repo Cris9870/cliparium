@@ -109,6 +109,12 @@ pub struct Texts {
     /// Gets what failed and the data folder.
     pub start_failed: fn(&str, &str) -> String,
     pub no_data_folder: &'static str,
+    /// After installing, and the first time it runs. Gets the shortcut.
+    pub welcome: fn(&str) -> String,
+    /// Another copy is running, but it has no window.
+    pub other_stuck: &'static str,
+    /// Gets the version and the place in the code.
+    pub crashed: fn(&str) -> String,
     pub window_failed: fn(&str) -> String,
     pub autostart_failed: &'static str,
     pub limit_invalid: &'static str,

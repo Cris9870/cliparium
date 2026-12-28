@@ -97,6 +97,17 @@ pub static TEXTS: Texts = Texts {
     },
     start_failed: |error, folder| format!("{error}\n\nData folder: {folder}."),
     no_data_folder: "The LOCALAPPDATA variable is missing.",
+    welcome: |shortcut| {
+        format!(
+            "Cliparium is running and keeps what you copy.\n\nPress {shortcut} wherever you want to paste.\n\nIts icon is next to the clock. If you don't see it, click the ^ arrow on the taskbar. You can drag the icon out of there to keep it in sight."
+        )
+    },
+    other_stuck: "Cliparium is already open, but it isn't responding.\n\nEnd it in the Task Manager (Ctrl + Shift + Esc), or restart the computer, and open it again.",
+    crashed: |place| {
+        format!(
+            "Cliparium has stopped because of an error. Your history is still saved.\n\nIf it happens again, please report this at github.com/Cris9870/cliparium/issues:\n\n{place}"
+        )
+    },
     window_failed: |error| format!("The window couldn't be created: {error}"),
     autostart_failed: "Windows didn't allow changing the automatic start.",
     limit_invalid: "That limit isn't valid.",

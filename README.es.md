@@ -64,7 +64,7 @@ Copia como siempre. Cuando necesites recuperar algo, pulsa <kbd>Ctrl</kbd>+<kbd>
 2. Copia un par de cosas.
 3. Pulsa <kbd>Ctrl</kbd>+<kbd>Mayús</kbd>+<kbd>V</kbd> donde quieras pegar.
 
-Cliparium espera en la bandeja, junto al reloj, y arranca con Windows. Puedes desactivarlo en Ajustes.
+Cliparium espera en la bandeja, junto al reloj, y arranca con Windows. Puedes desactivarlo en Ajustes. Si no ves su icono, pulsa la flecha <kbd>^</kbd> de la barra de tareas: Windows 11 esconde ahí los iconos nuevos.
 
 <details>
 <summary><b>¿Windows dice que «protegió su PC»?</b></summary>

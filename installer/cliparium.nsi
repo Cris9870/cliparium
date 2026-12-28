@@ -43,7 +43,9 @@ VIAddVersionKey "LegalCopyright" ""
 
 !define MUI_ICON "..\icons\icon.ico"
 !define MUI_UNICON "..\icons\icon.ico"
-!define MUI_FINISHPAGE_RUN "$INSTDIR\cliparium.exe"
+!define MUI_FINISHPAGE_RUN
+!define MUI_FINISHPAGE_RUN_TEXT "$(RUN)"
+!define MUI_FINISHPAGE_RUN_FUNCTION StartApp
 !insertmacro MUI_PAGE_INSTFILES
 !insertmacro MUI_PAGE_FINISH
 !insertmacro MUI_UNPAGE_COMPONENTS
@@ -52,6 +54,10 @@ VIAddVersionKey "LegalCopyright" ""
 !insertmacro MUI_LANGUAGE "English"
 !insertmacro MUI_LANGUAGE "Spanish"
 
+LangString RUN ${LANG_ENGLISH} "Open ${PRODUCT}"
+LangString RUN ${LANG_SPANISH} "Abrir ${PRODUCT}"
+LangString NOT_STARTED ${LANG_ENGLISH} "${PRODUCT} is installed, but it didn't start. Windows Security or your antivirus may have blocked it: look at its notifications or its protection history.$\n$\nThe program is here:$\n$INSTDIR\cliparium.exe"
+LangString NOT_STARTED ${LANG_SPANISH} "${PRODUCT} está instalado, pero no ha arrancado. Puede que Seguridad de Windows o tu antivirus lo hayan bloqueado: mira sus avisos o su historial de protección.$\n$\nEl programa está aquí:$\n$INSTDIR\cliparium.exe"
 LangString STILL_OPEN ${LANG_ENGLISH} "The app is still open. Close it from the tray (Quit) and try again."
 LangString STILL_OPEN ${LANG_SPANISH} "La app sigue abierta. Ciérrala desde la bandeja (Salir) y vuelve a intentarlo."
 LangString PROGRAM ${LANG_ENGLISH} "Program"
@@ -62,6 +68,27 @@ LangString DELETE_HISTORY_HELP ${LANG_ENGLISH} "If you leave it unchecked, the h
 LangString DELETE_HISTORY_HELP ${LANG_SPANISH} "Si no lo marcas, el historial se conserva para la próxima instalación."
 LangString DELETE_HISTORY_CONFIRM ${LANG_ENGLISH} "All the saved history will be deleted. This can't be undone.$\n$\nDelete the history?"
 LangString DELETE_HISTORY_CONFIRM ${LANG_SPANISH} "Se borrará todo el historial guardado. No se puede deshacer.$\n$\n¿Borrar el historial?"
+
+; Opens the app and makes sure that it did open: when something blocks a program,
+; Windows does not always say so.
+Function StartApp
+  ClearErrors
+  Exec '"$INSTDIR\cliparium.exe" --welcome'
+  ${IfNot} ${Errors}
+    ${For} $1 1 40
+      FindWindow $0 "${PANEL}"
+      ${If} $0 = 0
+        ; The app itself is saying what went wrong.
+        FindWindow $0 "#32770" "Cliparium"
+      ${EndIf}
+      ${If} $0 <> 0
+        Return
+      ${EndIf}
+      Sleep 250
+    ${Next}
+  ${EndIf}
+  MessageBox MB_OK|MB_ICONEXCLAMATION "$(NOT_STARTED)"
+FunctionEnd
 
 ; Asks the running app to close, and waits until its file can be replaced.
 !macro CloseApp un
@@ -115,7 +142,7 @@ Function RemoveOldName
   ; The app gives this value its new name the first time it runs.
   ReadRegStr $5 HKCU "${RUN_KEY}" "${OLD}"
   ${If} $5 != ""
-    WriteRegStr HKCU "${RUN_KEY}" "${OLD}" '"$INSTDIR\cliparium.exe"'
+    WriteRegStr HKCU "${RUN_KEY}" "${OLD}" '"$INSTDIR\cliparium.exe" --hidden'
   ${EndIf}
 FunctionEnd
 
@@ -124,6 +151,11 @@ Section "-Cliparium"
   SetOutPath "$INSTDIR"
   File "/oname=cliparium.exe" "${EXE}"
   Call RemoveOldName
+  ; Before 0.6.1 it started with Windows without --hidden.
+  ReadRegStr $5 HKCU "${RUN_KEY}" "${PRODUCT}"
+  ${If} $5 != ""
+    WriteRegStr HKCU "${RUN_KEY}" "${PRODUCT}" '"$INSTDIR\cliparium.exe" --hidden'
+  ${EndIf}
   WriteUninstaller "$INSTDIR\uninstall.exe"
   CreateShortcut "$SMPROGRAMS\${PRODUCT}.lnk" "$INSTDIR\cliparium.exe"
 

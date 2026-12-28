@@ -11,10 +11,12 @@ const RUN: PCWSTR = w!("Software\\Microsoft\\Windows\\CurrentVersion\\Run");
 /// Where the Task Manager notes the programs the user switched off.
 const APPROVED: PCWSTR =
     w!("Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\StartupApproved\\Run");
-/// The uninstaller removes this value too (installer/cliparium.nsi).
+/// The installer updates this value and the uninstaller removes it (installer/cliparium.nsi).
 const NAME: PCWSTR = w!("Cliparium");
 /// The name of the app before 0.5.0.
 const OLD_NAME: PCWSTR = w!("Cajones");
+/// Started by Windows and not by the user: nothing is shown.
+pub const HIDDEN: &str = "--hidden";
 
 pub fn is_enabled() -> bool {
     is_set(NAME)
@@ -68,7 +70,7 @@ fn set_value(name: PCWSTR, enabled: bool) -> Option<()> {
             let _ = RegDeleteKeyValueW(HKEY_CURRENT_USER, RUN, name);
             return (!is_set(name)).then_some(());
         }
-        let command = HSTRING::from(format!("\"{}\"", std::env::current_exe().ok()?.display()));
+        let command = HSTRING::from(format!("\"{}\" {HIDDEN}", std::env::current_exe().ok()?.display()));
         let bytes = (command.len() as u32 + 1) * 2;
         let written =
             RegSetKeyValueW(HKEY_CURRENT_USER, RUN, name, REG_SZ.0, Some(command.as_ptr().cast()), bytes);

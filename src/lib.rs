@@ -2,6 +2,7 @@ mod autostart;
 pub mod classify;
 pub mod clipboard;
 pub mod crypto;
+mod failure;
 mod hotkey;
 mod instance;
 pub mod lang;
@@ -22,8 +23,8 @@ use windows::Win32::System::Diagnostics::Debug::{
     SEM_FAILCRITICALERRORS, SEM_NOGPFAULTERRORBOX, SetErrorMode,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
-    DispatchMessageW, GetMessageW, MB_ICONERROR, MB_ICONWARNING, MB_OK, MSG, MessageBoxW, PostMessageW,
-    TranslateMessage,
+    DispatchMessageW, GetMessageW, MB_ICONERROR, MB_ICONINFORMATION, MB_ICONWARNING, MB_OK, MB_SETFOREGROUND, MSG,
+    MessageBoxW, PostMessageW, TranslateMessage,
 };
 use windows::core::{HSTRING, w};
 
@@ -165,11 +166,16 @@ impl App {
 
 pub fn run() {
     no_crash_reports();
-    // `cliparium.exe --ajustes` opens the settings; starting it again shows the window.
-    let open_settings = std::env::args().any(|a| a == "--ajustes");
+    failure::report_all();
+    let asked = |option: &str| std::env::args().any(|a| a == option);
+    // `--ajustes` opens the settings; starting it again shows the window.
+    let open_settings = asked("--ajustes");
     let Some(_instance) = instance::acquire() else {
         let message = if open_settings { main_window::MSG_OPEN_SETTINGS } else { main_window::MSG_SHOW };
-        return instance::wake(main_window::CLASS, message);
+        if !instance::wake(main_window::CLASS, message) {
+            message_box(text().other_stuck, MB_OK | MB_ICONWARNING);
+        }
+        return;
     };
 
     let app = match data_dir().ok_or_else(|| text().no_data_folder.to_string()).and_then(|d| start(&d)) {
@@ -188,6 +194,8 @@ pub fn run() {
     }
     tray::add(app.window());
     autostart::keep_from_old_name();
+    // The installer asks for the welcome. Development builds never save that they ran.
+    let welcome = asked("--welcome") || !cfg!(debug_assertions) && !app.settings().autostart_configured;
     configure_autostart_once(&app);
 
     let saved = app.settings().shortcut;
@@ -198,6 +206,11 @@ pub fn run() {
         settings_window::open(&app);
     } else if open_settings {
         settings_window::open(&app);
+    } else if let Some(shortcut) = shortcut.filter(|_| welcome) {
+        // Windows hides the icons of new programs, so without this nothing would be seen.
+        message_box(&(text().welcome)(&shortcut.label()), MB_OK | MB_ICONINFORMATION);
+    } else if !asked(autostart::HIDDEN) {
+        main_window::show();
     }
 
     let mut message = MSG::default();
@@ -263,5 +276,5 @@ fn configure_autostart_once(app: &App) {
 }
 
 fn message_box(text: &str, style: windows::Win32::UI::WindowsAndMessaging::MESSAGEBOX_STYLE) {
-    unsafe { MessageBoxW(None, &HSTRING::from(text), w!("Cliparium"), style) };
+    unsafe { MessageBoxW(None, &HSTRING::from(text), w!("Cliparium"), style | MB_SETFOREGROUND) };
 }

@@ -28,7 +28,8 @@ pub fn acquire() -> Option<Instance> {
 }
 
 /// Posts `message` to the main window (class `class`) of the running instance.
-pub fn wake(class: PCWSTR, message: u32) {
+/// False if it has no window.
+pub fn wake(class: PCWSTR, message: u32) -> bool {
     // The other one may still be starting.
     for _ in 0..40 {
         if let Ok(window) = unsafe { FindWindowW(class, None) } {
@@ -38,8 +39,9 @@ pub fn wake(class: PCWSTR, message: u32) {
                 let _ = AllowSetForegroundWindow(pid);
                 let _ = PostMessageW(Some(window), message, WPARAM(0), LPARAM(0));
             }
-            return;
+            return true;
         }
         thread::sleep(Duration::from_millis(50));
     }
+    false
 }

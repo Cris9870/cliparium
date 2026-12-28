@@ -64,7 +64,7 @@ Copy as usual. When you need something back, press <kbd>Ctrl</kbd>+<kbd>Shift</k
 2. Copy a couple of things.
 3. Press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd> wherever you want to paste.
 
-Cliparium waits in the tray, next to the clock, and starts with Windows. You can turn that off in the settings.
+Cliparium waits in the tray, next to the clock, and starts with Windows. You can turn that off in the settings. If you don't see its icon, click the <kbd>^</kbd> arrow on the taskbar: Windows 11 hides new icons there.
 
 <details>
 <summary><b>Windows says it "protected your PC"?</b></summary>
