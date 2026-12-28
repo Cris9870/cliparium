@@ -1,4 +1,4 @@
-﻿$e="$env:LOCALAPPDATA\Cliparium\cliparium.exe"
+$e="$env:LOCALAPPDATA\Cliparium\cliparium.exe"
 "Windows: $((Get-CimInstance Win32_OperatingSystem).Caption) $([Environment]::OSVersion.Version) $env:PROCESSOR_ARCHITECTURE"
 "Procesador: $((Get-CimInstance Win32_Processor).Name)"
 "Antivirus: $((Get-CimInstance -Namespace root/SecurityCenter2 AntiVirusProduct -EA 0).displayName -join ', ')"
