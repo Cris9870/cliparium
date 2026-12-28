@@ -5,12 +5,13 @@
 # Cliparium
 
 **Todo lo que copias, ordenado en cajones de color.**<br>
-Un gestor de portapapeles rápido y privado para Windows 11.
+Un gestor de portapapeles rápido y privado para Windows 11, escrito en Rust. 🦀
 
 [English](README.md) · **Español**
 
 <a href="https://github.com/Cris9870/cliparium/releases/latest/download/Cliparium-Setup.exe"><img src="docs/images/download-es.png" width="360" alt="Descargar Cliparium para Windows"></a>
 
+[![Hecho con Rust](https://img.shields.io/badge/hecho%20con-Rust-b7410e?style=flat-square&logo=rust&logoColor=white)](#hecho-con-rust)
 [![Última versión](https://img.shields.io/github/v/release/Cris9870/cliparium?style=flat-square&label=versi%C3%B3n&color=1d5be0)](https://github.com/Cris9870/cliparium/releases/latest)
 [![Descargas](https://img.shields.io/github/downloads/Cris9870/cliparium/total?style=flat-square&label=descargas&color=0c7a3e)](https://github.com/Cris9870/cliparium/releases)
 [![Licencia MIT](https://img.shields.io/github/license/Cris9870/cliparium?style=flat-square&label=licencia&color=c93a14)](LICENSE)
@@ -30,7 +31,7 @@ Copia como siempre. Cuando necesites recuperar algo, pulsa <kbd>Ctrl</kbd>+<kbd>
 - 🔒 **Nunca se conecta a internet.** Sin cuenta, sin telemetría, sin actualizador, y con el historial cifrado en tu disco.
 - 🎨 **Seis temas**, incluidos uno oscuro y otro de alto contraste.
 - 🌍 **En español y en inglés**, según el idioma de Windows.
-- 🪶 **Un solo programa pequeño.** Código nativo de Windows, sin un navegador dentro.
+- 🦀 **Escrito en Rust.** Un solo programa nativo: sin Electron, sin un navegador dentro y sin nada más que instalar.
 
 ## Míralo en acción
 
@@ -116,6 +117,17 @@ Por tu portapapeles pasan contraseñas, direcciones y mensajes privados, así qu
 </details>
 
 **Para desinstalarlo:** *Configuración → Aplicaciones → Aplicaciones instaladas*. Tu historial se conserva salvo que marques la casilla para borrarlo.
+
+## Hecho con Rust
+
+Toda la app es Rust (edición 2024), desde la escucha del portapapeles hasta el último píxel. Sin Electron, sin WebView y sin framework de interfaz:
+
+- **[windows](https://crates.io/crates/windows)** habla directamente con Win32, y Direct2D y DirectWrite dibujan la ventana.
+- **[rusqlite](https://crates.io/crates/rusqlite)** con SQLCipher guarda el historial cifrado y su búsqueda de texto completo.
+- **[chacha20poly1305](https://crates.io/crates/chacha20poly1305)** cifra las imágenes.
+- Todo queda en **un solo `.exe` de 9 MB** (3 MB de descarga), con el runtime de C incluido.
+
+La lógica de la ventana es un modelo sencillo sin llamadas a Windows, fácil de leer y de probar. Si estás aprendiendo Rust o te interesan las apps nativas de Windows, empieza por [`src/ui/panel.rs`](src/ui/panel.rs).
 
 ## Compilar desde el código
 

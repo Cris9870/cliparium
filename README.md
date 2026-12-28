@@ -5,12 +5,13 @@
 # Cliparium
 
 **Everything you copy, sorted into colored drawers.**<br>
-A fast, private clipboard manager for Windows 11.
+A fast, private clipboard manager for Windows 11, written in Rust. 🦀
 
 **English** · [Español](README.es.md)
 
 <a href="https://github.com/Cris9870/cliparium/releases/latest/download/Cliparium-Setup.exe"><img src="docs/images/download-en.png" width="360" alt="Download Cliparium for Windows"></a>
 
+[![Built with Rust](https://img.shields.io/badge/built%20with-Rust-b7410e?style=flat-square&logo=rust&logoColor=white)](#built-with-rust)
 [![Latest version](https://img.shields.io/github/v/release/Cris9870/cliparium?style=flat-square&label=version&color=1d5be0)](https://github.com/Cris9870/cliparium/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/Cris9870/cliparium/total?style=flat-square&color=0c7a3e)](https://github.com/Cris9870/cliparium/releases)
 [![MIT license](https://img.shields.io/github/license/Cris9870/cliparium?style=flat-square&color=c93a14)](LICENSE)
@@ -30,7 +31,7 @@ Copy as usual. When you need something back, press <kbd>Ctrl</kbd>+<kbd>Shift</k
 - 🔒 **It never goes online.** No account, no telemetry, no updater, and the history is encrypted on your disk.
 - 🎨 **Six themes**, including dark and high contrast.
 - 🌍 **In English and Spanish.** It follows the language of Windows.
-- 🪶 **One small program.** Native Windows code, no browser inside.
+- 🦀 **Written in Rust.** One native program: no Electron, no browser inside, nothing else to install.
 
 ## See it in action
 
@@ -116,6 +117,17 @@ Your clipboard holds passwords, addresses and private messages, so Cliparium is 
 </details>
 
 **Uninstall** from *Settings → Apps → Installed apps*. Your history is kept unless you tick the box to delete it.
+
+## Built with Rust
+
+All of the app is Rust (2024 edition), from the clipboard listener to the last pixel. No Electron, no WebView, no interface framework:
+
+- **[windows](https://crates.io/crates/windows)** talks directly to Win32, and Direct2D and DirectWrite draw the window.
+- **[rusqlite](https://crates.io/crates/rusqlite)** with SQLCipher keeps the encrypted history and its full-text search.
+- **[chacha20poly1305](https://crates.io/crates/chacha20poly1305)** encrypts the images.
+- It all ends up in **a single 9 MB `.exe`** (a 3 MB download), with the C runtime inside.
+
+The window's logic is a plain model with no Windows calls, so it is easy to read and test. If you're learning Rust or curious about native Windows apps, start with [`src/ui/panel.rs`](src/ui/panel.rs).
 
 ## Build from source
 
