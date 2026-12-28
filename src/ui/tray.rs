@@ -13,12 +13,14 @@ use windows::Win32::UI::Shell::{
 use windows::Win32::UI::WindowsAndMessaging::*;
 use windows::core::{HSTRING, w};
 
+use image::RgbaImage;
+
 use super::{ICON_ID, instance, main_window};
 use crate::clipboard::image::{decode_png, encode_png};
 use crate::lang::text;
 
 const NIN_KEYSELECT: u32 = NIN_SELECT | 1;
-static ICON_PNG: &[u8] = include_bytes!("../../icons/32x32.png");
+static ICON_FILE: &[u8] = include_bytes!("../../icons/icon.ico");
 
 thread_local! {
     static TASKBAR_CREATED: Cell<u32> = const { Cell::new(0) };
@@ -77,16 +79,33 @@ fn normal_icon() -> HICON {
     ICON.get()
 }
 
-/// The same icon in grey and lighter, so a paused capture is visible at a glance.
+/// The picture of the icon for `size` pixels, or the next larger one. They are
+/// PNG files inside the .ico (see `icons/make_icon.py`), from small to large.
+fn icon_picture(size: i32) -> Option<RgbaImage> {
+    let number = |at: usize| u32::from_le_bytes(ICON_FILE[at..at + 4].try_into().unwrap()) as usize;
+    let count = usize::from(ICON_FILE[4]);
+    // Width 0 means 256.
+    let width = |entry: usize| (i32::from(ICON_FILE[entry]) + 255) % 256 + 1;
+    let entry = (0..count).map(|i| 6 + 16 * i).find(|&entry| width(entry) >= size)?;
+    let start = number(entry + 12);
+    decode_png(&ICON_FILE[start..start + number(entry + 8)])
+}
+
+/// Middle greys, which are seen on light and dark taskbars.
+fn without_color(image: &mut RgbaImage) {
+    for p in image.pixels_mut() {
+        let [r, g, b, a] = p.0.map(u32::from);
+        let grey = (96 + (r * 30 + g * 59 + b * 11) * 3 / 1000) as u8;
+        p.0 = [grey, grey, grey, a as u8];
+    }
+}
+
+/// The same icon in grey, so a paused capture is visible at a glance.
 fn paused_icon() -> HICON {
     if PAUSED_ICON.get().is_invalid()
-        && let Some(mut image) = decode_png(ICON_PNG)
+        && let Some(mut image) = icon_picture(unsafe { GetSystemMetrics(SM_CXSMICON) })
     {
-        for p in image.pixels_mut() {
-            let [r, g, b, a] = p.0.map(u32::from);
-            let grey = ((r * 30 + g * 59 + b * 11) / 100) as u8;
-            p.0 = [grey, grey, grey, (a * 55 / 100) as u8];
-        }
+        without_color(&mut image);
         let png = encode_png(&image).unwrap_or_default();
         // Icons can be PNG files since Windows Vista.
         let icon = unsafe { CreateIconFromResourceEx(&png, true, 0x0003_0000, 0, 0, LR_DEFAULTCOLOR) };
@@ -140,5 +159,22 @@ fn menu(window: HWND, at: POINT) {
         SETTINGS => main_window::open_settings(),
         QUIT => main_window::quit(),
         _ => {}
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_paused_icon_has_the_size_of_the_tray_and_no_color() {
+        for (wanted, found) in [(16, 16), (20, 20), (24, 24), (28, 32), (32, 32), (48, 48), (256, 256)] {
+            let mut image = icon_picture(wanted).unwrap();
+            assert_eq!(image.dimensions(), (found, found));
+            without_color(&mut image);
+            assert!(image.pixels().any(|p| p.0[3] == 255));
+            assert!(image.pixels().all(|p| p.0[0] == p.0[1] && p.0[1] == p.0[2]));
+        }
+        assert!(icon_picture(300).is_none());
     }
 }

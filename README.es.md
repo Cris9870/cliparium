@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/images/logo.png" width="96" alt="Logo de Cliparium: una cajonera pequeña con tres cajones de color">
+<img src="docs/images/logo.png" width="96" alt="Logo de Cliparium: un clip de papel en ciruela, coral y melocotón">
 
 # Cliparium
 
