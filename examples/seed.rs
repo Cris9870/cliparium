@@ -1,6 +1,6 @@
 //! Development only: fills a separate history with made-up items.
 //!
-//!   cargo run --release --example seed -- <empty folder> [count]
+//!   cargo run --release --example seed -- <empty folder> [count] [folder with PNG pictures]
 //!   $env:CLIPARIUM_DATA_DIR = "<folder>"; cargo run
 //!
 //! Refuses to touch the real data folder or a folder that already has a history.
@@ -50,13 +50,19 @@ const TEXTS: &[(&str, &str)] = &[
 ];
 
 const IMAGE_SOURCES: &[&str] = &["chrome.exe", "SnippingTool.exe", "Figma.exe", "mspaint.exe"];
+const PHOTO_SOURCES: &[&str] = &["chrome.exe", "chrome.exe", "Photoshop.exe", "chrome.exe", "OUTLOOK.EXE"];
 
 fn main() {
     let mut args = std::env::args().skip(1);
     let Some(dir) = args.next().map(PathBuf::from) else {
-        return eprintln!("Uso: cargo run --release --example seed -- <carpeta vacía> [cantidad]");
+        return eprintln!("Uso: cargo run --release --example seed -- <carpeta vacía> [cantidad] [carpeta con imágenes PNG]");
     };
     let count: usize = args.next().and_then(|n| n.parse().ok()).unwrap_or(300);
+    // In order of name, from the newest copy. Without them, drawn landscapes.
+    let mut photos: Vec<PathBuf> = args.next().map_or(Vec::new(), |dir| {
+        std::fs::read_dir(dir).expect("pictures").map(|entry| entry.unwrap().path()).collect()
+    });
+    photos.sort();
 
     let real = std::env::var_os("LOCALAPPDATA").map(|d| PathBuf::from(d).join("com.cajones.app"));
     if real.is_some_and(|real| same_path(&real, &dir)) {
@@ -81,7 +87,7 @@ fn main() {
             _ => now - 2 * day - ((i - 16) as i64 * 540 * day) / count.max(17) as i64,
         };
         if i % 9 == 2 {
-            save_image(&store, &mut images, i, at);
+            save_image(&store, &mut images, &photos, i, at);
         } else {
             let (text, exe) = TEXTS[i % TEXTS.len()];
             save_text(&store, text, exe, i, at);
@@ -115,12 +121,27 @@ fn save_text(store: &Store, text: &str, exe: &str, i: usize, at: i64) {
 /// PNG, thumbnail and pixel hash of one made-up picture.
 type Picture = (Vec<u8>, Vec<u8>, [u8; 32], (u32, u32));
 
-fn save_image(store: &Store, cache: &mut HashMap<(usize, usize, usize), Picture>, i: usize, at: i64) {
+fn picture(img: &RgbaImage) -> Picture {
+    (encode_png(img).unwrap(), encode_png(&thumbnail(img)).unwrap(), pixel_hash(img), img.dimensions())
+}
+
+fn save_image(
+    store: &Store,
+    cache: &mut HashMap<(usize, usize, usize), Picture>,
+    photos: &[PathBuf],
+    i: usize,
+    at: i64,
+) {
     const SIZES: [(u32, u32); 4] = [(1440, 960), (1200, 800), (900, 1200), (1600, 900)];
     const PALETTE: [[u8; 3]; 5] = [[193, 95, 60], [62, 120, 110], [110, 90, 170], [222, 180, 80], [70, 110, 180]];
-    let key = (i % 4, i % PALETTE.len(), (i / 3 + 2) % PALETTE.len());
+    let photo = (!photos.is_empty()).then(|| i / 9 % photos.len());
+    let key = photo.map_or((i % 4, i % PALETTE.len(), (i / 3 + 2) % PALETTE.len()), |n| (n, 0, 0));
     // Only 100 different pictures exist; encoding each once keeps big histories quick to make.
     let (png, thumb, pixels, (w, h)) = cache.entry(key).or_insert_with(|| {
+        if let Some(n) = photo {
+            let img = image::open(&photos[n]).expect("picture").to_rgba8();
+            return picture(&img);
+        }
         let (w, h) = SIZES[key.0];
         // A sun over two rows of hills.
         let (sky, sun, near) = (PALETTE[key.1], PALETTE[key.2], PALETTE[(key.1 + 3) % PALETTE.len()]);
@@ -144,10 +165,11 @@ fn save_image(store: &Store, cache: &mut HashMap<(usize, usize, usize), Picture>
             };
             Rgba([c[0], c[1], c[2], 255])
         });
-        (encode_png(&img).unwrap(), encode_png(&thumbnail(&img)).unwrap(), pixel_hash(&img), (w, h))
+        picture(&img)
     });
     let (w, h) = (*w, *h);
-    let exe = IMAGE_SOURCES[i % IMAGE_SOURCES.len()];
+    let sources = if photo.is_some() { PHOTO_SOURCES } else { IMAGE_SOURCES };
+    let exe = sources[i / 9 % sources.len()];
     let file_id = store.write_image_files(png, thumb).unwrap();
     let normalized = store::normalize(&format!("{} {exe}", cliparium_lib::source::image_words(Some(exe))));
     let mut hash = *pixels;

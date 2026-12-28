@@ -171,4 +171,4 @@ Si Cliparium te sirve, una ⭐ ayuda a que otros lo encuentren.
 
 ## Licencia
 
-[MIT](LICENSE). Incluye las fuentes Onest y DM Mono, SQLCipher, OpenSSL y otros proyectos de código abierto: consulta [THIRD-PARTY-LICENSES.txt](THIRD-PARTY-LICENSES.txt).
+[MIT](LICENSE). Incluye las fuentes Onest y DM Mono, SQLCipher, OpenSSL y otros proyectos de código abierto: consulta [THIRD-PARTY-LICENSES.txt](THIRD-PARTY-LICENSES.txt). Las fotos de las capturas son de Unsplash: mira los [créditos](docs/images/CREDITS.md).

@@ -1,6 +1,7 @@
 """Puts together the pictures of the README (needs Pillow). From PowerShell:
 
-  cargo run --release --example seed -- <empty folder> 320
+  python docs/get_photos.py <photos>
+  cargo run --release --example seed -- <empty folder> 320 <photos>
 
 and then, for each language (en, es):
 
@@ -108,7 +109,10 @@ def animation():
     for name, _ in steps:
         frame = Image.new("RGBA", (490, 660), PAPER)
         place(frame, window(f"anim-{name}", 420, 12), 35, 32, 14, 80)
-        frames.append(frame.convert("RGB").quantize(256, dither=Image.Dither.NONE))
+        frame = frame.convert("RGB")
+        palette = frame.quantize(256, kmeans=2)
+        # Photos need the dots; the plain colors around them are in the palette, so they stay clean.
+        frames.append(frame.quantize(palette=palette, dither=Image.Dither.FLOYDSTEINBERG))
     frames[0].save(OUT / "demo.gif", save_all=True, append_images=frames[1:], duration=[d for _, d in steps],
                    loop=0, optimize=True, disposal=1)
 
