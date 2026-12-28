@@ -8,4 +8,10 @@ $e="$env:LOCALAPPDATA\Cliparium\cliparium.exe"
 $r=Get-Process cliparium -EA 0
 "En marcha: $(if($r){'SI'}else{'NO'})"
 if(!$r -and (Test-Path $e)){try{$p=Start-Process $e -PassThru -EA Stop;$null=$p.Handle;Start-Sleep 5;"Al abrirlo: $(if($p.HasExited){'se cerro, codigo 0x{0:X8}' -f $p.ExitCode}else{'sigue en marcha'})"}catch{"Al abrirlo: $($_.Exception.Message)"}}
-Get-WinEvent -FilterHashtable @{LogName='Microsoft-Windows-CodeIntegrity/Operational','Microsoft-Windows-Windows Defender/Operational';StartTime=(Get-Date).AddDays(-7)} -EA 0|?{$_.Message -match 'cliparium'}|select -First 5|%{"Aviso $($_.Id): $($_.Message.Substring(0,[Math]::Min(300,$_.Message.Length)))"}
+Get-ChildItem "$env:USERPROFILE\Downloads\Cliparium-Setup*.exe" -EA 0|%{"Descarga: $($_.Name) $((Get-FileHash $_.FullName -EA 0).Hash)"}
+$log=@(Get-WinEvent -FilterHashtable @{LogName='Microsoft-Windows-CodeIntegrity/Operational','Microsoft-Windows-Windows Defender/Operational';StartTime=(Get-Date).AddDays(-7)} -EA 0|?{$_.Message -match 'cliparium'}|select -First 12)
+foreach($a in $log){
+  $d=@{};([xml]$a.ToXml()).Event.EventData.Data|%{if($_.Name){$d[$_.Name]=$_.'#text'}}
+  $x=if($d['Threat Name']){"$($d['Threat Name']) | accion: $($d['Action Name']) | origen: $($d['Origin Name']) | por: $($d['Source Name']) | proceso: $($d['Process Name']) | firmas: $($d['Security intelligence Version']) | archivo: $($d['Path'])"}else{$a.Message.Substring(0,[Math]::Min(300,$a.Message.Length))}
+  "Aviso $($a.Id) $($a.TimeCreated.ToString('MM-dd HH:mm:ss')): $($x.Replace($env:USERPROFILE,'%USERPROFILE%'))"
+}

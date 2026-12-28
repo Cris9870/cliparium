@@ -1,24 +1,24 @@
 ## Prueba en otra PC
 
-> Estás en la rama de pruebas. Sigue los pasos en orden.
+> **Causa encontrada:** Microsoft Defender borró la 0.6.0 por una detección automática (`Wacatac.B!ml` y `Bearfoos.B!ml`). Falta saber qué archivo marcó y si también bloquea la 0.6.1.
 
-**1. Mira si el icono está escondido** tras la flecha **^**, junto al reloj.
+No desactives el antivirus ni restaures nada de la cuarentena. Sigue los pasos en orden.
 
-**2. Haz el diagnóstico, antes de reinstalar.** Abre PowerShell normal (no como administrador), pega esto y pulsa Enter:
+**1. Repite el diagnóstico**, que ahora dice qué archivo marcó. Abre PowerShell normal (no como administrador), pega esto y pulsa Enter:
 
 ```powershell
 irm https://raw.githubusercontent.com/Cris9870/cliparium/testing/installer/diagnostico.ps1 | iex | Tee-Object -Variable r; $r | Set-Clipboard
 ```
 
-Tarda unos segundos. El resultado sale en pantalla y queda copiado: pégalo en un correo o un chat contigo mismo, o hazle una foto. No lee tu historial. No lo publiques en un issue, porque puede incluir tu nombre de usuario de Windows.
+El resultado sale en pantalla y queda copiado: pégalo en un correo o un chat contigo mismo. No lee tu historial.
 
-**3. Instala la versión de prueba:** **[descargar Cliparium-Setup.exe (0.6.1 de prueba)](https://github.com/Cris9870/cliparium/releases/download/v0.6.1-test.1/Cliparium-Setup.exe)**. Al terminar, deja marcada la casilla **Abrir Cliparium**. El botón de descarga de más abajo es el de la 0.6.0: no uses ese.
+**2. Instala la versión de prueba:** **[descargar Cliparium-Setup.exe (0.6.1 de prueba)](https://github.com/Cris9870/cliparium/releases/download/v0.6.1-test.1/Cliparium-Setup.exe)**. Al terminar, deja marcada la casilla **Abrir Cliparium**. El botón de descarga de más abajo es el de la 0.6.0: no uses ese.
 
-**4. Apunta qué aparece:** la bienvenida, un aviso de error (hazle una foto) o nada.
+**3. Apunta qué aparece:** la bienvenida, un aviso de error (hazle una foto) o nada. Si Defender avisa, apunta también el nombre de la amenaza.
 
-**5. Prueba el atajo** <kbd>Ctrl</kbd>+<kbd>Mayús</kbd>+<kbd>V</kbd>. Si no se abre, repite la orden del paso 2 y guarda también ese resultado.
+**4. Espera un par de minutos y prueba el atajo** <kbd>Ctrl</kbd>+<kbd>Mayús</kbd>+<kbd>V</kbd>.
 
-Si el antivirus lo bloquea, no lo desactives: apunta el nombre de la amenaza que indique.
+**5. Repite la orden del paso 1** y guarda también ese resultado, funcione o no.
 
 ---
 
