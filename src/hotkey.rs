@@ -4,35 +4,38 @@
 use windows::Win32::Foundation::HWND;
 use windows::Win32::UI::Input::KeyboardAndMouse::*;
 
+use crate::lang;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Shortcut {
     pub modifiers: HOT_KEY_MODIFIERS,
     pub key: VIRTUAL_KEY,
 }
 
+/// Saved name, flag and what is shown in English.
 const MODIFIERS: [(&str, HOT_KEY_MODIFIERS, &str); 4] =
-    [("Ctrl", MOD_CONTROL, "Ctrl"), ("Alt", MOD_ALT, "Alt"), ("Shift", MOD_SHIFT, "Mayús"), ("Super", MOD_WIN, "Windows")];
+    [("Ctrl", MOD_CONTROL, "Ctrl"), ("Alt", MOD_ALT, "Alt"), ("Shift", MOD_SHIFT, "Shift"), ("Super", MOD_WIN, "Windows")];
 
 /// Keys besides letters, digits, F1–F24 and the numeric pad: saved name, key and what
-/// is shown (empty: the character that the keyboard layout puts there).
+/// is shown in English (empty: the character that the keyboard layout puts there).
 const KEYS: &[(&str, VIRTUAL_KEY, &str)] = &[
-    ("Space", VK_SPACE, "Espacio"),
-    ("Enter", VK_RETURN, "Entrar"),
+    ("Space", VK_SPACE, "Space"),
+    ("Enter", VK_RETURN, "Enter"),
     ("Tab", VK_TAB, "Tab"),
-    ("Backspace", VK_BACK, "Retroceso"),
+    ("Backspace", VK_BACK, "Backspace"),
     ("Insert", VK_INSERT, "Insert"),
-    ("Delete", VK_DELETE, "Supr"),
-    ("Home", VK_HOME, "Inicio"),
-    ("End", VK_END, "Fin"),
-    ("PageUp", VK_PRIOR, "Re Pág"),
-    ("PageDown", VK_NEXT, "Av Pág"),
+    ("Delete", VK_DELETE, "Del"),
+    ("Home", VK_HOME, "Home"),
+    ("End", VK_END, "End"),
+    ("PageUp", VK_PRIOR, "Page Up"),
+    ("PageDown", VK_NEXT, "Page Down"),
     ("ArrowLeft", VK_LEFT, "←"),
     ("ArrowUp", VK_UP, "↑"),
     ("ArrowRight", VK_RIGHT, "→"),
     ("ArrowDown", VK_DOWN, "↓"),
-    ("PrintScreen", VK_SNAPSHOT, "Impr Pant"),
-    ("Pause", VK_PAUSE, "Pausa"),
-    ("ScrollLock", VK_SCROLL, "Bloq Despl"),
+    ("PrintScreen", VK_SNAPSHOT, "Print Screen"),
+    ("Pause", VK_PAUSE, "Pause"),
+    ("ScrollLock", VK_SCROLL, "Scroll Lock"),
     ("NumpadAdd", VK_ADD, "Num +"),
     ("NumpadSubtract", VK_SUBTRACT, "Num -"),
     ("NumpadMultiply", VK_MULTIPLY, "Num *"),
@@ -81,7 +84,7 @@ impl Shortcut {
 
     /// `Ctrl + Mayús + V`
     pub fn label(&self) -> String {
-        self.join(" + ", |(_, _, label)| label, key_label(self.key))
+        self.join(" + ", |(saved, _, english)| shown(saved, english), key_label(self.key))
     }
 
     fn join(
@@ -134,6 +137,11 @@ fn key_name(key: VIRTUAL_KEY) -> Option<String> {
     }
 }
 
+/// The name of a key in the language of the app.
+fn shown(saved: &str, english: &'static str) -> &'static str {
+    lang::text().keys.iter().find(|(name, _)| *name == saved).map_or(english, |(_, label)| label)
+}
+
 fn key_label(key: VIRTUAL_KEY) -> String {
     match key.0 {
         c @ (0x30..=0x39 | 0x41..=0x5a) => (c as u8 as char).to_string(),
@@ -144,7 +152,7 @@ fn key_label(key: VIRTUAL_KEY) -> String {
                 let c = unsafe { MapVirtualKeyW(key.0 as u32, MAPVK_VK_TO_CHAR) } & 0x7fff_ffff;
                 char::from_u32(c).filter(|c| !c.is_control()).map_or(name.to_string(), |c| c.to_uppercase().collect())
             }
-            Some((_, _, label)) => label.to_string(),
+            Some((saved, _, english)) => shown(saved, english).to_string(),
             None => key_name(key).unwrap_or_default(),
         },
     }
@@ -162,6 +170,18 @@ mod tests {
         }
         assert_eq!(v.save(), "Ctrl+Shift+KeyV");
         assert_eq!(v.label(), "Ctrl + Mayús + V");
+        lang::with("en", || assert_eq!(v.label(), "Ctrl + Shift + V"));
+    }
+
+    #[test]
+    fn translated_keys_exist() {
+        for (name, label) in lang::ALL.iter().flat_map(|t| t.keys) {
+            let known = MODIFIERS.iter().any(|m| m.0 == *name) || KEYS.iter().any(|k| k.0 == *name);
+            assert!(known && !label.is_empty(), "{name}");
+        }
+        let delete = Shortcut { modifiers: MOD_WIN, key: VK_DELETE };
+        assert_eq!(delete.label(), "Windows + Supr");
+        lang::with("en", || assert_eq!(delete.label(), "Windows + Del"));
     }
 
     #[test]

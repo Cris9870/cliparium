@@ -116,15 +116,13 @@ pub enum StoreError {
 
 impl fmt::Display for StoreError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let text = crate::lang::text();
         match self {
-            StoreError::WrongKey => write!(
-                f,
-                "La clave no abre el historial. No se ha tocado ningún archivo."
-            ),
+            StoreError::WrongKey => f.write_str(text.store_wrong_key),
             // SQLite and I/O error messages never include row content.
-            StoreError::Sqlite(e) => write!(f, "Error de la base de datos: {e}"),
-            StoreError::Io(e) => write!(f, "Error al leer o guardar un archivo: {e}"),
-            StoreError::Crypto => write!(f, "No se pudo cifrar o descifrar un archivo."),
+            StoreError::Sqlite(e) => f.write_str(&(text.store_database)(&e.to_string())),
+            StoreError::Io(e) => f.write_str(&(text.store_io)(&e.to_string())),
+            StoreError::Crypto => f.write_str(text.store_crypto),
         }
     }
 }

@@ -7,11 +7,12 @@ use super::color;
 use super::drawers::*;
 use super::format::{self, LocalTime};
 use super::geometry::{GRID_CELL_WIDTH, HEADER_HEIGHT as GROUP_HEIGHT};
-use super::months::{CELL_HEIGHT, CELL_WIDTH, Months, TITLE_HEIGHT};
+use super::months::{CELL_HEIGHT, Months, TITLE_HEIGHT};
 use super::panel::*;
 use super::render::{Align, Font, Rect, Renderer, rect, rgba};
 use super::theme::{Colors, Theme};
 use crate::classify::Drawer;
+use crate::lang;
 use crate::store::{GroupKind, ItemView};
 
 const W: f32 = WIDTH as f32;
@@ -36,7 +37,7 @@ pub fn result_count(panel: &Panel) -> String {
 }
 
 pub fn placeholder(panel: &Panel) -> String {
-    format!("Buscar en {}", DRAWERS[panel.current].name.to_lowercase())
+    (lang::text().search_in)(&name(panel.current).to_lowercase())
 }
 
 fn colors(panel: &Panel) -> &'static Colors {
@@ -61,8 +62,9 @@ pub fn paint(r: &Renderer, panel: &Panel, now: LocalTime, thumb: &dyn Fn(&str) -
         let inner = rect(area.x + 14.0, area.y, area.w - 28.0, area.h);
         r.text(toast.text, Font::Item, inner, 1, Align::Left, front);
         if toast.undo.is_some() {
-            r.text(UNDO, Font::ItemBold, inner, 1, Align::Right, front);
-            let width = r.text_width(UNDO, Font::ItemBold);
+            let undo = lang::text().undo;
+            r.text(undo, Font::ItemBold, inner, 1, Align::Right, front);
+            let width = r.text_width(undo, Font::ItemBold);
             r.fill(rect(inner.x + inner.w - width, area.y + area.h / 2.0 + 8.0, width, 1.0), front);
         }
     }
@@ -116,14 +118,14 @@ fn paint_header(r: &Renderer, panel: &Panel) {
     r.icon(SEARCH_ICON, icon_x, (HEADER - 21.0) / 2.0, 21.0, ink);
     let mut end = right - 24.0 - 14.0;
     if let Some((first, last)) = panel.visible_range() {
-        let range = format!("{} a {}", format::count(first), format::count(last));
+        let range = (lang::text().range)(&format::count(first), &format::count(last));
         let width = r.text_width(&range, Font::Range);
         r.text(&range, Font::Range, rect(end - width, 0.0, width, HEADER), 1, Align::Right, ink);
         end -= width + 14.0;
     }
     let left = RAIL + PAD;
     let title = rgba(colors(panel).title, 1.0);
-    r.text(DRAWERS[panel.current].name, Font::Title, rect(left, 0.0, end - left, HEADER), 1, Align::Left, title);
+    r.text(name(panel.current), Font::Title, rect(left, 0.0, end - left, HEADER), 1, Align::Left, title);
 }
 
 fn paint_group_title(r: &Renderer, text: &str, y: f32, chevron: bool, ink: D2D1_COLOR_F) {
@@ -240,7 +242,7 @@ fn paint_row(
     if item.image.is_some() {
         paint_picture(r, Some(item), rect(left, row.y + (row.h - 68.0) / 2.0, 102.0, 68.0), c, thumb);
         left += 102.0 + 10.0;
-        let mut label = item.image_label.unwrap_or("Imagen").to_string();
+        let mut label = item.image_label.unwrap_or_default().to_string();
         if let (Some(w), Some(h)) = (item.width, item.height) {
             // Non-breaking spaces: the size stays together if it needs a second line.
             label += &format!(" {w}\u{a0}×\u{a0}{h}");
@@ -285,7 +287,7 @@ fn paint_months(r: &Renderer, theme: &Theme, c: &Colors, months: &Months) {
         }
     }
     for cell in &months.cells {
-        let area = rect(RAIL + cell.left as f32, to_screen(cell.top), CELL_WIDTH as f32, CELL_HEIGHT as f32);
+        let area = rect(RAIL + cell.left as f32, to_screen(cell.top), cell.width as f32, CELL_HEIGHT as f32);
         if area.y + area.h < HEADER || area.y > H {
             continue;
         }
@@ -343,4 +345,45 @@ fn paint_sample(r: &Renderer, theme: &Theme, area: Rect) {
     line(16.3, 32.0, rgba(c.on_selected, 0.8));
     line(27.0, 36.0, rgba(c.ink, 0.6));
     line(33.5, 26.0, rgba(c.ink, 0.6));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::store::{Group, Layout};
+    use crate::ui::geometry::Geometry;
+
+    /// The texts of the main window fit in their place, in every language.
+    #[test]
+    fn texts_fit() {
+        let r = Renderer::new(false).unwrap();
+        let inner = LIST_W - 2.0 * PAD;
+        for t in lang::ALL {
+            lang::with(t.code, || {
+                for text in [t.deleted, t.favorite_added, t.favorite_removed] {
+                    let width = r.text_width(text, Font::Item) + r.text_width(t.undo, Font::ItemBold);
+                    assert!(width + 28.0 + 12.0 <= inner, "{text}");
+                }
+                for text in [t.copied_only, t.copy_failed] {
+                    assert!(r.text_width(text, Font::Item) + 28.0 <= inner, "{text}");
+                }
+                let range = r.text_width(&(t.range)("99,990", "99,999"), Font::Range);
+                for (name, _) in t.drawers {
+                    let width = r.text_width(name, Font::Title) + range;
+                    assert!(width + 24.0 + 14.0 + 14.0 <= inner, "{name}");
+                }
+                let kinds = [GroupKind::Today, GroupKind::Yesterday];
+                let kinds = kinds.into_iter().chain((1..=12).map(|month| GroupKind::Month { year: 2026, month }));
+                let groups = kinds.map(|kind| Group { kind, count: 9_999 }).collect();
+                let layout = Layout { total: 14 * 9_999, groups, tall: vec![] };
+                let months = Months::new(&Geometry::new(layout, false, 40.0).blocks, 0, (2026, 12));
+                assert_eq!(months.cells.len(), 14);
+                for cell in &months.cells {
+                    let width = r.text_width(&cell.label, Font::ItemBold)
+                        + r.text_width(&format::count(cell.count), Font::Small);
+                    assert!(width + 18.0 + 4.0 <= cell.width as f32, "{}", cell.label);
+                }
+            });
+        }
+    }
 }

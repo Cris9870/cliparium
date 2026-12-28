@@ -23,7 +23,7 @@ use windows::Win32::UI::Input::*;
 use windows::Win32::UI::WindowsAndMessaging::*;
 use windows::core::{HSTRING, PCWSTR, PWSTR, Result, w};
 
-use super::drawers::DRAWERS;
+use super::drawers::{self, DRAWERS};
 use super::format::LocalTime;
 use super::panel::{self, Action, Hit, Key, MenuItem, Panel};
 use super::render::{Font, Rect, Renderer, Surface, rect, rgba};
@@ -32,6 +32,7 @@ use super::{colorref, control_font, instance, keys, paint, scale, settings_windo
 use crate::classify::Drawer;
 use crate::clipboard::PasteData;
 use crate::hotkey::{self, Shortcut};
+use crate::lang::text;
 use crate::paste::{self, Outcome};
 use crate::store::ImageVariant;
 use crate::{App, maintenance, window};
@@ -592,7 +593,7 @@ fn paste_done(result: usize) {
         }
         return;
     }
-    event(|p| if result == 1 { p.copied_only() } else { p.failed("No se pudo copiar. Inténtalo otra vez.") });
+    event(|p| if result == 1 { p.copied_only() } else { p.failed(text().copy_failed) });
     // Back on screen so the user sees the message.
     if !VISIBLE.get() {
         bring_up();
@@ -718,20 +719,20 @@ fn item_menu(MenuItem { id, drawer, favorite, in_favorites }: MenuItem, at: POIN
     let mut icons = Vec::new();
     let chosen = unsafe {
         let Ok(menu) = CreatePopupMenu() else { return };
-        let text = match (favorite, in_favorites) {
-            (false, _) => w!("Añadir a Favoritos\tCtrl+D"),
-            (true, false) => w!("Quitar de Favoritos\tCtrl+D"),
-            (true, true) => w!("Quitar de Favoritos\tSupr"),
+        let toggle = match (favorite, in_favorites) {
+            (false, _) => text().menu_add_favorite,
+            (true, false) => text().menu_remove_favorite,
+            (true, true) => text().menu_remove_favorite_here,
         };
-        let _ = AppendMenuW(menu, MF_STRING, FAVORITE, text);
+        let _ = AppendMenuW(menu, MF_STRING, FAVORITE, &HSTRING::from(toggle));
         let _ = AppendMenuW(menu, MF_SEPARATOR, 0, None);
         if drawer != Drawer::Images {
-            let _ = AppendMenuW(menu, MF_STRING | MF_GRAYED, 0, w!("Mover a…"));
+            let _ = AppendMenuW(menu, MF_STRING | MF_GRAYED, 0, &HSTRING::from(text().menu_move_to));
             for (i, info) in DRAWERS.iter().enumerate() {
                 if info.id.is_none() || info.id == Some(Drawer::Images) || info.id == Some(drawer) {
                     continue;
                 }
-                let _ = AppendMenuW(menu, MF_STRING, i, &HSTRING::from(info.name));
+                let _ = AppendMenuW(menu, MF_STRING, i, &HSTRING::from(drawers::name(i)));
                 if let Some(icon) = renderer.as_ref().and_then(|r| menu_icon(r, i, dpi)) {
                     let info =
                         MENUITEMINFOW { cbSize: size_of::<MENUITEMINFOW>() as u32, fMask: MIIM_BITMAP, hbmpItem: icon, ..Default::default() };
@@ -741,7 +742,8 @@ fn item_menu(MenuItem { id, drawer, favorite, in_favorites }: MenuItem, at: POIN
             }
             let _ = AppendMenuW(menu, MF_SEPARATOR, 0, None);
         }
-        let _ = AppendMenuW(menu, MF_STRING, DELETE, if in_favorites { w!("Borrar del historial") } else { w!("Borrar\tSupr") });
+        let delete = if in_favorites { text().menu_delete_here } else { text().menu_delete };
+        let _ = AppendMenuW(menu, MF_STRING, DELETE, &HSTRING::from(delete));
         MENU_OPEN.set(true);
         let chosen = TrackPopupMenu(menu, TPM_RETURNCMD | TPM_RIGHTBUTTON, at.x, at.y, None, main(), None);
         MENU_OPEN.set(false);
@@ -1044,9 +1046,9 @@ fn tooltip_text(lparam: LPARAM) {
         return;
     }
     let name = match DRAWERS.get(header.idFrom) {
-        Some(drawer) => drawer.name,
-        None if with(|ui| ui.panel.search_open) == Some(true) => "Cerrar búsqueda",
-        None => "Buscar",
+        Some(_) => drawers::name(header.idFrom),
+        None if with(|ui| ui.panel.search_open) == Some(true) => text().close_search,
+        None => text().search,
     };
     let info = unsafe { &mut *(lparam.0 as *mut NMTTDISPINFOW) };
     for (to, from) in info.szText.iter_mut().zip(name.encode_utf16().chain([0])) {

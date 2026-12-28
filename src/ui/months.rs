@@ -3,11 +3,13 @@
 
 use super::format;
 use super::geometry::Block;
+use crate::lang::text;
 use crate::store::GroupKind;
 
 pub const TITLE_HEIGHT: f64 = 32.0;
 pub const CELL_HEIGHT: f64 = 42.0;
-pub const CELL_WIDTH: f64 = 90.0;
+/// Width of a month. «Hoy» and «Ayer» share the row between two, for longer languages.
+const CELL_WIDTH: f64 = 90.0;
 const GAP: f64 = 5.0;
 const SIDE: f64 = 16.0;
 const BOTTOM_PADDING: f64 = 12.0;
@@ -20,6 +22,7 @@ pub struct Cell {
     pub count: u64,
     pub left: f64,
     pub top: f64,
+    pub width: f64,
 }
 
 #[derive(Debug)]
@@ -41,8 +44,8 @@ impl Months {
         let find = |kind: GroupKind| blocks.iter().position(|b| b.group.kind == kind);
         let count = |group: Option<usize>| group.map_or(0, |g| blocks[g].group.count);
 
-        let recent = [("Hoy", find(GroupKind::Today)), ("Ayer", find(GroupKind::Yesterday))];
-        picker.section("Reciente".into(), recent.map(|(label, g)| (label.to_string(), g, count(g))).into());
+        let recent = [(text().today, find(GroupKind::Today)), (text().yesterday, find(GroupKind::Yesterday))];
+        picker.section(text().recent.into(), 2, recent.map(|(label, g)| (label.to_string(), g, count(g))).into());
 
         let months: Vec<(i32, u32)> = blocks
             .iter()
@@ -62,24 +65,26 @@ impl Months {
                         (format::month_cell(month), group, count(group))
                     })
                     .collect();
-                picker.section(year.to_string(), cells);
+                picker.section(year.to_string(), 3, cells);
             }
         }
         picker.height += BOTTOM_PADDING;
         picker
     }
 
-    fn section(&mut self, title: String, cells: Vec<(String, Option<usize>, u64)>) {
+    fn section(&mut self, title: String, columns: usize, cells: Vec<(String, Option<usize>, u64)>) {
         self.titles.push((title, self.height));
         let top = self.height + TITLE_HEIGHT;
-        let rows = cells.len().div_ceil(3) as f64;
+        let rows = cells.len().div_ceil(columns) as f64;
+        let width = (3.0 * (CELL_WIDTH + GAP)) / columns as f64 - GAP;
         for (i, (label, group, count)) in cells.into_iter().enumerate() {
             self.cells.push(Cell {
                 label,
                 group,
                 count,
-                left: SIDE + (i % 3) as f64 * (CELL_WIDTH + GAP),
-                top: top + (i / 3) as f64 * (CELL_HEIGHT + GAP),
+                left: SIDE + (i % columns) as f64 * (width + GAP),
+                width,
+                top: top + (i / columns) as f64 * (CELL_HEIGHT + GAP),
             });
         }
         self.height = top + rows * (CELL_HEIGHT + GAP) - GAP;
@@ -101,7 +106,7 @@ impl Months {
         let y = y + self.scroll;
         self.cells
             .iter()
-            .find(|c| x >= c.left && x < c.left + CELL_WIDTH && y >= c.top && y < c.top + CELL_HEIGHT)?
+            .find(|c| x >= c.left && x < c.left + c.width && y >= c.top && y < c.top + CELL_HEIGHT)?
             .group
     }
 }
@@ -139,7 +144,7 @@ mod tests {
         assert_eq!(at(&p.cells[0]), None);
         assert_eq!(at(&p.cells[1]), Some(0));
         assert_eq!(at(&p.cells[2]), Some(1));
-        assert_eq!(p.group_at(16.0 + CELL_WIDTH + 2.0, 40.0), None, "gap");
+        assert_eq!(p.group_at(p.cells[1].left - 2.0, 40.0), None, "gap");
     }
 
     #[test]

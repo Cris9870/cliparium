@@ -1,16 +1,10 @@
-//! Numbers and dates as the interface shows them, in Spanish and local time.
+//! Numbers and dates as the interface shows them, in the language of the app and local time.
 
 use windows::Win32::Foundation::{FILETIME, SYSTEMTIME};
 use windows::Win32::System::Time::{FileTimeToSystemTime, SystemTimeToTzSpecificLocalTime};
 
+use crate::lang::text;
 use crate::store::GroupKind;
-
-const MONTHS: [&str; 12] = [
-    "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre",
-    "Noviembre", "Diciembre",
-];
-const MONTHS_SHORT: [&str; 12] =
-    ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 
 /// `12,480`, with a comma for thousands.
 pub fn count(n: u64) -> String {
@@ -40,16 +34,18 @@ pub fn bytes(n: u64) -> String {
 /// «Hoy», «Ayer» or «Diciembre de 2026». Favourites have no title.
 pub fn group_label(kind: &GroupKind) -> String {
     match kind {
-        GroupKind::Today => "Hoy".into(),
-        GroupKind::Yesterday => "Ayer".into(),
+        GroupKind::Today => text().today.into(),
+        GroupKind::Yesterday => text().yesterday.into(),
         GroupKind::Favorites => String::new(),
-        GroupKind::Month { year, month } => format!("{} de {year}", MONTHS[(*month as usize - 1) % 12]),
+        GroupKind::Month { year, month } => {
+            (text().month_of_year)(text().months[(*month as usize - 1) % 12], *year)
+        }
     }
 }
 
 /// «Dic», for the month picker.
 pub fn month_cell(month: u32) -> String {
-    let short = MONTHS_SHORT[(month as usize - 1) % 12];
+    let short = text().months_short[(month as usize - 1) % 12];
     short[..1].to_uppercase() + &short[1..]
 }
 
@@ -98,9 +94,9 @@ impl LocalTime {
 pub fn when(at: LocalTime, now: LocalTime) -> String {
     match now.day_number() - at.day_number() {
         ..=0 => format!("{:02}:{:02}", at.hour, at.minute),
-        1 => "ayer".into(),
+        1 => text().yesterday_short.into(),
         _ => {
-            let day = format!("{} {}", at.day, MONTHS_SHORT[(at.month as usize + 11) % 12]);
+            let day = format!("{} {}", at.day, text().months_short[(at.month as usize + 11) % 12]);
             if at.year == now.year { day } else { format!("{day} {:02}", at.year.rem_euclid(100)) }
         }
     }
@@ -109,6 +105,7 @@ pub fn when(at: LocalTime, now: LocalTime) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::lang;
 
     fn t(year: i32, month: u32, day: u32, hour: u32, minute: u32) -> LocalTime {
         LocalTime { year, month, day, hour, minute }
@@ -136,6 +133,13 @@ mod tests {
     #[test]
     fn labels() {
         assert_eq!(group_label(&GroupKind::Month { year: 2026, month: 12 }), "Diciembre de 2026");
+        lang::with("en", || {
+            assert_eq!(group_label(&GroupKind::Month { year: 2026, month: 12 }), "December 2026");
+            assert_eq!(group_label(&GroupKind::Yesterday), "Yesterday");
+            assert_eq!(month_cell(1), "Jan");
+            assert_eq!(when(t(2026, 12, 22, 8, 0), t(2026, 12, 24, 8, 0)), "22 Dec");
+            assert_eq!(when(t(2026, 12, 23, 8, 0), t(2026, 12, 24, 8, 0)), "yesterday");
+        });
         assert_eq!(month_cell(1), "Ene");
         assert_eq!(bytes(500), "1 KB");
         assert_eq!(bytes(5 * 1024 * 1024 / 2), "2.5 MB");

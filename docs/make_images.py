@@ -1,8 +1,13 @@
 """Puts together the pictures of the README (needs Pillow). From PowerShell:
 
   cargo run --release --example seed -- <empty folder> 320
-  cargo run --release --example shots -- <that folder> <pictures> 2 readme
-  $env:CLIPARIUM_SHOT = "<pictures>\\settings.png"; cargo test settings_picture -- --ignored
+
+and then, for each language (en, es):
+
+  cargo run --release --example shots -- <that folder> <pictures>/en 2 en readme
+  $env:CLIPARIUM_LANG = "en"; $env:CLIPARIUM_SHOT = "<pictures>/en/settings.png"
+  cargo test settings_picture -- --ignored
+
   python docs/make_images.py <pictures>
 """
 import sys
@@ -10,9 +15,11 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
-SHOTS = Path(sys.argv[1])
+PICTURES = Path(sys.argv[1])
 ROOT = Path(__file__).parent.parent
-OUT = Path(__file__).parent / "images"
+IMAGES = Path(__file__).parent / "images"
+# Both change with the language, at the end.
+SHOTS = OUT = None
 INK, PAPER = "#23222b", "#f4f1ea"
 
 
@@ -61,9 +68,8 @@ def hero():
     save(canvas, "hero.png")
 
 
-def themes():
-    names = [("original", "Original"), ("noche", "Noche"), ("lienzo", "Lienzo"),
-             ("vivo", "Vivo"), ("contraste", "Contraste"), ("tintes", "Tintes")]
+def themes(names):
+    names = list(zip(["original", "noche", "lienzo", "vivo", "contraste", "tintes"], names))
     w, gap, top = 520, 50, 50
     h = round(1020 * w / 732)
     canvas = board(3 * w + 4 * gap, 2 * (h + 90) + top)
@@ -119,21 +125,25 @@ def button(name, title, detail):
     draw.line((x - 13 * k, y + 16 * k, x + 13 * k, y + 16 * k), "white", 4 * k)
     draw.text((76 * k, 28 * k), title, "white", font(21 * k), "lm")
     draw.text((76 * k, 54 * k), detail, "#dbe6ff", font(13 * k, 500), "lm")
-    image.save(OUT / name, optimize=True)
+    image.save(IMAGES / name, optimize=True)
 
 
 def logo():
-    Image.open(ROOT / "icons" / "icon.ico").resize((256, 256)).save(OUT / "logo.png", optimize=True)
+    Image.open(ROOT / "icons" / "icon.ico").resize((256, 256)).save(IMAGES / "logo.png", optimize=True)
 
 
-OUT.mkdir(exist_ok=True)
+for language, names in {
+    "en": ["Original", "Night", "Canvas", "Vivid", "Contrast", "Tints"],
+    "es": ["Original", "Noche", "Lienzo", "Vivo", "Contraste", "Tintes"],
+}.items():
+    SHOTS, OUT = PICTURES / language, IMAGES / language
+    OUT.mkdir(parents=True, exist_ok=True)
+    hero()
+    themes(names)
+    settings()
+    animation()
+    for name in ["search", "months", "favorites"]:
+        feature(f"{name}.png", name)
 logo()
-hero()
-themes()
-settings()
-animation()
-feature("search.png", "search")
-feature("months.png", "months")
-feature("favorites.png", "favorites")
 button("download-en.png", "Download for Windows", "Free · 3 MB · No administrator needed")
 button("download-es.png", "Descargar para Windows", "Gratis · 3 MB · Sin permisos de administrador")

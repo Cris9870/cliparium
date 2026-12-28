@@ -149,7 +149,7 @@ fn save_image(store: &Store, cache: &mut HashMap<(usize, usize, usize), Picture>
     let (w, h) = (*w, *h);
     let exe = IMAGE_SOURCES[i % IMAGE_SOURCES.len()];
     let file_id = store.write_image_files(png, thumb).unwrap();
-    let normalized = store::normalize(&format!("imagen {} {exe}", cliparium_lib::source::image_label(Some(exe))));
+    let normalized = store::normalize(&format!("{} {exe}", cliparium_lib::source::image_words(Some(exe))));
     let mut hash = *pixels;
     hash[0] ^= (i % 256) as u8;
     hash[1] ^= (i / 256) as u8;

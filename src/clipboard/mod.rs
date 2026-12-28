@@ -28,6 +28,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
 use windows::core::w;
 
 use crate::classify::{self, Content, Drawer};
+use crate::lang::text;
 use crate::settings::Settings;
 use crate::source::{self, NameCache};
 use crate::store::{self, ContentKind, NewItem, Store};
@@ -129,7 +130,7 @@ fn listener(tx: Sender<Snapshot>, paused: Arc<AtomicBool>, ready: mpsc::SyncSend
         })
     });
     if let Err(e) = unsafe { AddClipboardFormatListener(hwnd) } {
-        let _ = ready.send(Err(format!("No se pudo escuchar el portapapeles: {e}")));
+        let _ = ready.send(Err((text().listen_failed)(&e.to_string())));
         return;
     }
     let _ = ready.send(Ok(()));
@@ -167,7 +168,7 @@ fn create_listener_window() -> Result<HWND, String> {
             Some(instance.into()),
             None,
         )
-        .map_err(|e| format!("No se pudo crear la ventana del portapapeles: {e}"))
+        .map_err(|e| (text().listen_window_failed)(&e.to_string()))
     }
 }
 
@@ -322,7 +323,7 @@ pub fn write(owner: HWND, data: &PasteData) -> Result<(), String> {
             vec![(CF_UNICODETEXT.0 as u32, utf16)]
         }
         PasteData::Image(png) => {
-            let img = image::decode_png(png).ok_or("La imagen guardada está dañada.")?;
+            let img = image::decode_png(png).ok_or(text().image_damaged)?;
             let png_format = unsafe { RegisterClipboardFormatW(w!("PNG")) };
             vec![(CF_DIBV5.0 as u32, image::encode_dibv5(&img)), (png_format, png.clone())]
         }
@@ -332,7 +333,7 @@ pub fn write(owner: HWND, data: &PasteData) -> Result<(), String> {
         blocks.push((unsafe { RegisterClipboardFormatW(w!("Clipboard Viewer Ignore")) }, vec![0]));
     }
     if !open_clipboard(owner) {
-        return Err("Otro programa está usando el portapapeles.".into());
+        return Err(text().clipboard_busy.into());
     }
     let result = unsafe { EmptyClipboard() }
         .map_err(|e| e.to_string())
@@ -357,7 +358,7 @@ fn set_global(format: u32, bytes: &[u8]) -> Result<(), String> {
         let ptr = GlobalLock(global);
         if ptr.is_null() {
             let _ = GlobalFree(Some(global));
-            return Err("No hay memoria para el portapapeles.".into());
+            return Err(text().clipboard_memory.into());
         }
         std::ptr::copy_nonoverlapping(bytes.as_ptr(), ptr.cast::<u8>(), bytes.len());
         let _ = GlobalUnlock(global);
@@ -438,9 +439,9 @@ fn process(
             let Some(thumb) = image::encode_png(&image::thumbnail(&img)) else {
                 return Ok(false);
             };
-            let label = source::image_label(exe.as_deref());
             let normalized = store::normalize(&format!(
-                "imagen {label} {} {}",
+                "{} {} {}",
+                source::image_words(exe.as_deref()),
                 source_name.as_deref().unwrap_or_default(),
                 exe.as_deref().unwrap_or_default()
             ));

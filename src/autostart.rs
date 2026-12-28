@@ -21,7 +21,7 @@ pub fn is_enabled() -> bool {
 }
 
 pub fn set(enabled: bool) -> Result<(), String> {
-    set_value(NAME, enabled).ok_or_else(|| "Windows no dejó cambiar el arranque automático.".to_string())
+    set_value(NAME, enabled).ok_or_else(|| crate::lang::text().autostart_failed.to_string())
 }
 
 /// After updating from Cajones: starting with Windows stays as the user had it.

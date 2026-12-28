@@ -15,7 +15,7 @@ Un gestor de portapapeles rápido y privado para Windows 11.
 [![Descargas](https://img.shields.io/github/downloads/Cris9870/cliparium/total?style=flat-square&label=descargas&color=0c7a3e)](https://github.com/Cris9870/cliparium/releases)
 [![Licencia MIT](https://img.shields.io/github/license/Cris9870/cliparium?style=flat-square&label=licencia&color=c93a14)](LICENSE)
 
-<img src="docs/images/hero.png" width="900" alt="Tres ventanas de Cliparium: código en el tema oscuro, todo el historial en el tema original e imágenes en el tema vivo">
+<img src="docs/images/es/hero.png" width="900" alt="Tres ventanas de Cliparium: código en el tema oscuro, todo el historial en el tema original e imágenes en el tema vivo">
 
 </div>
 
@@ -29,17 +29,18 @@ Copia como siempre. Cuando necesites recuperar algo, pulsa <kbd>Ctrl</kbd>+<kbd>
 - ⭐ **Favoritos**, para tener a mano lo que pegas todos los días.
 - 🔒 **Nunca se conecta a internet.** Sin cuenta, sin telemetría, sin actualizador, y con el historial cifrado en tu disco.
 - 🎨 **Seis temas**, incluidos uno oscuro y otro de alto contraste.
+- 🌍 **En español y en inglés**, según el idioma de Windows.
 - 🪶 **Un solo programa pequeño.** Código nativo de Windows, sin un navegador dentro.
 
 ## Míralo en acción
 
 <div align="center">
-<img src="docs/images/demo.gif" width="420" alt="Recorrido por el historial, búsqueda, cambio de cajón y cambio de tema">
+<img src="docs/images/es/demo.gif" width="420" alt="Recorrido por el historial, búsqueda, cambio de cajón y cambio de tema">
 </div>
 
 | Busca mientras escribes | Salta a cualquier mes | Favoritos a mano |
 | :---: | :---: | :---: |
-| <img src="docs/images/search.png" width="270" alt="Resultados de buscar cafe, con las coincidencias de cada cajón"> | <img src="docs/images/months.png" width="270" alt="Selector de meses con la cantidad de elementos de cada uno"> | <img src="docs/images/favorites.png" width="270" alt="Cajón de favoritos con código, un color, un enlace y una imagen"> |
+| <img src="docs/images/es/search.png" width="270" alt="Resultados de buscar cafe, con las coincidencias de cada cajón"> | <img src="docs/images/es/months.png" width="270" alt="Selector de meses con la cantidad de elementos de cada uno"> | <img src="docs/images/es/favorites.png" width="270" alt="Cajón de favoritos con código, un color, un enlace y una imagen"> |
 
 ## Instalar
 
@@ -82,7 +83,7 @@ Con el ratón: clic derecho en un elemento para moverlo a otro cajón, y arrastr
 ## Temas
 
 <div align="center">
-<img src="docs/images/themes.png" width="860" alt="Los seis temas: Original, Noche, Lienzo, Vivo, Contraste y Tintes">
+<img src="docs/images/es/themes.png" width="860" alt="Los seis temas: Original, Noche, Lienzo, Vivo, Contraste y Tintes">
 </div>
 
 *Original*, *Noche* (oscuro), *Lienzo* (blanco), *Vivo* (colores intensos), *Contraste* (alto contraste) y *Tintes* (tonos de papel). *Automático* sigue el modo claro u oscuro de Windows.
@@ -97,7 +98,7 @@ Por tu portapapeles pasan contraseñas, direcciones y mensajes privados, así qu
 - **Nada se borra a tus espaldas.** El historial se conserva hasta que lo borres o pongas un límite para las imágenes.
 
 <div align="center">
-<img src="docs/images/settings.png" width="760" alt="Ajustes: atajo, inicio con Windows, límite para imágenes, historial, programas excluidos y tema">
+<img src="docs/images/es/settings.png" width="760" alt="Ajustes: atajo, inicio con Windows, límite para imágenes, historial, programas excluidos y tema">
 </div>
 
 <details>
@@ -133,7 +134,7 @@ La primera compilación tarda varios minutos, porque SQLCipher y OpenSSL se comp
 
 Las ideas, los avisos de errores y los *pull requests* son bienvenidos, en español o en inglés. [Abre un issue](https://github.com/Cris9870/cliparium/issues) antes de un cambio grande y lo hablamos. Buenos sitios para empezar:
 
-- **La interfaz en inglés**, y después en otros idiomas.
+- **Otro idioma.** Copia [src/lang/en.rs](src/lang/en.rs), tradúcelo y añádelo a [src/lang/mod.rs](src/lang/mod.rs) y al instalador.
 - Que los lectores de pantalla puedan leer la lista principal.
 - Probarlo en Windows 10.
 

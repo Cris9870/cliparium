@@ -16,6 +16,8 @@ use windows::Win32::System::Threading::{
 use windows::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, GetWindowThreadProcessId};
 use windows::core::{HSTRING, PCWSTR, PWSTR};
 
+use crate::lang;
+
 /// The process that owns the clipboard, or else the one with the active window.
 pub fn clipboard_source_pid() -> Option<u32> {
     let owner = unsafe { GetClipboardOwner() }.ok().filter(|h| !h.is_invalid());
@@ -109,18 +111,30 @@ const BROWSERS: &[&str] = &[
     "chrome.exe", "msedge.exe", "firefox.exe", "brave.exe", "opera.exe", "vivaldi.exe", "arc.exe",
 ];
 
-/// Label for images in «Todo»: «Captura 1440 × 960».
-pub fn image_label(exe: Option<&str>) -> &'static str {
+/// What an image probably is: its position in `Texts::image_kinds`.
+fn image_kind(exe: Option<&str>) -> usize {
     let exe = exe.unwrap_or_default().to_lowercase();
     if SCREENSHOT_TOOLS.contains(&exe.as_str()) {
-        "Captura"
+        0
     } else if DESIGN_TOOLS.contains(&exe.as_str()) {
-        "Diseño"
+        1
     } else if BROWSERS.contains(&exe.as_str()) {
-        "Foto"
+        2
     } else {
-        "Imagen"
+        3
     }
+}
+
+/// Label for images in «Todo»: «Captura 1440 × 960».
+pub fn image_label(exe: Option<&str>) -> &'static str {
+    lang::text().image_kinds[image_kind(exe)]
+}
+
+/// What finds an image in the search. In every language: it stays in the history even
+/// if the language of Windows changes.
+pub fn image_words(exe: Option<&str>) -> String {
+    let words = lang::ALL.iter().flat_map(|t| [t.image_kinds[3], t.image_kinds[image_kind(exe)]]);
+    words.collect::<Vec<_>>().join(" ")
 }
 
 #[cfg(test)]
@@ -135,6 +149,13 @@ mod tests {
         assert_eq!(image_label(Some("chrome.exe")), "Foto");
         assert_eq!(image_label(Some("mspaint.exe")), "Imagen");
         assert_eq!(image_label(None), "Imagen");
+        lang::with("en", || assert_eq!(image_label(Some("SnippingTool.exe")), "Screenshot"));
+    }
+
+    #[test]
+    fn images_are_found_in_every_language() {
+        assert_eq!(image_words(Some("SnippingTool.exe")), "Image Screenshot Imagen Captura");
+        lang::with("en", || assert_eq!(image_words(Some("Figma.exe")), "Image Design Imagen Diseño"));
     }
 
     #[test]

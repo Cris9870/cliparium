@@ -37,7 +37,7 @@ ManifestDPIAware true
 
 VIProductVersion "${VERSION}.0"
 VIAddVersionKey "ProductName" "${PRODUCT}"
-VIAddVersionKey "FileDescription" "Instalador de ${PRODUCT}"
+VIAddVersionKey "FileDescription" "${PRODUCT} Setup"
 VIAddVersionKey "FileVersion" "${VERSION}"
 VIAddVersionKey "LegalCopyright" ""
 
@@ -48,7 +48,20 @@ VIAddVersionKey "LegalCopyright" ""
 !insertmacro MUI_PAGE_FINISH
 !insertmacro MUI_UNPAGE_COMPONENTS
 !insertmacro MUI_UNPAGE_INSTFILES
+; NSIS follows the language of Windows. The first one is for any other language.
+!insertmacro MUI_LANGUAGE "English"
 !insertmacro MUI_LANGUAGE "Spanish"
+
+LangString STILL_OPEN ${LANG_ENGLISH} "The app is still open. Close it from the tray (Quit) and try again."
+LangString STILL_OPEN ${LANG_SPANISH} "La app sigue abierta. Ciérrala desde la bandeja (Salir) y vuelve a intentarlo."
+LangString PROGRAM ${LANG_ENGLISH} "Program"
+LangString PROGRAM ${LANG_SPANISH} "Programa"
+LangString DELETE_HISTORY ${LANG_ENGLISH} "Delete the history too"
+LangString DELETE_HISTORY ${LANG_SPANISH} "Borrar también el historial"
+LangString DELETE_HISTORY_HELP ${LANG_ENGLISH} "If you leave it unchecked, the history is kept for the next installation."
+LangString DELETE_HISTORY_HELP ${LANG_SPANISH} "Si no lo marcas, el historial se conserva para la próxima instalación."
+LangString DELETE_HISTORY_CONFIRM ${LANG_ENGLISH} "All the saved history will be deleted. This can't be undone.$\n$\nDelete the history?"
+LangString DELETE_HISTORY_CONFIRM ${LANG_SPANISH} "Se borrará todo el historial guardado. No se puede deshacer.$\n$\n¿Borrar el historial?"
 
 ; Asks the running app to close, and waits until its file can be replaced.
 !macro CloseApp un
@@ -72,7 +85,7 @@ Function ${un}WaitFree
     ${EndIf}
     IntOp $1 $1 + 1
     ${If} $1 > 40
-      MessageBox MB_OK|MB_ICONSTOP "La app sigue abierta. Ciérrala desde la bandeja (Salir) y vuelve a intentarlo." /SD IDOK
+      MessageBox MB_OK|MB_ICONSTOP "$(STILL_OPEN)" /SD IDOK
       Abort
     ${EndIf}
     Sleep 250
@@ -128,7 +141,7 @@ Section "-Cliparium"
   WriteRegDWORD HKCU "${UNINSTALL_KEY}" "EstimatedSize" $0
 SectionEnd
 
-Section "un.Programa"
+Section "un.$(PROGRAM)"
   SectionIn RO
   Call un.CloseApp
   Delete "$INSTDIR\cliparium.exe"
@@ -142,12 +155,12 @@ SectionEnd
 
 ; Not selected: the history stays unless the user asks for the opposite, and a
 ; silent uninstall never removes it.
-Section /o "un.Borrar también el historial" SectionHistory
-  MessageBox MB_YESNO|MB_ICONEXCLAMATION|MB_DEFBUTTON2 "Se borrará todo el historial guardado. No se puede deshacer.$\n$\n¿Borrar el historial?" /SD IDNO IDNO keep
+Section /o "un.$(DELETE_HISTORY)" SectionHistory
+  MessageBox MB_YESNO|MB_ICONEXCLAMATION|MB_DEFBUTTON2 "$(DELETE_HISTORY_CONFIRM)" /SD IDNO IDNO keep
   RMDir /r "${DATA}"
   keep:
 SectionEnd
 
 !insertmacro MUI_UNFUNCTION_DESCRIPTION_BEGIN
-  !insertmacro MUI_DESCRIPTION_TEXT ${SectionHistory} "Si no lo marcas, el historial se conserva para la próxima instalación."
+  !insertmacro MUI_DESCRIPTION_TEXT ${SectionHistory} "$(DELETE_HISTORY_HELP)"
 !insertmacro MUI_FUNCTION_DESCRIPTION_END

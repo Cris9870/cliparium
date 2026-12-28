@@ -17,11 +17,11 @@ use super::drawers::{INK, Rgb, WHITE};
 use super::render::{Align, Font, Rect, Renderer, Surface, rect, rgba};
 use super::{ICON_ID, colorref, control_font, format, instance, paint::paint_theme_choice, scale, theme};
 use crate::hotkey::Shortcut;
+use crate::lang;
 use crate::settings::IMAGE_LIMITS;
 use crate::{App, autostart, maintenance};
 
 const CLASS: PCWSTR = w!("ClipariumSettings");
-const TITLE: PCWSTR = w!("Ajustes de Cliparium");
 const BACK: Rgb = 0xe9ebee;
 const WIDTH: f32 = 980.0;
 const HEIGHT: f32 = 556.0;
@@ -134,7 +134,7 @@ fn paint(r: &Renderer, state: &State) {
     let ink = rgba(INK, 1.0);
     let soft = rgba(INK, 0.7);
     r.clear(Some(BACK));
-    r.text("Ajustes", Font::Title, rect(20.0, 16.0, 300.0, 28.0), 1, Align::Left, ink);
+    r.text(lang::text().settings, Font::Title, rect(20.0, 16.0, 300.0, 28.0), 1, Align::Left, ink);
     let card_with = |index: usize, title: &str, help: &str| {
         let c = card(index);
         r.fill_rounded(c, 8.0, rgba(WHITE, 1.0));
@@ -145,25 +145,25 @@ fn paint(r: &Renderer, state: &State) {
         c
     };
 
-    let c = card_with(0, "Atajo para abrir", "");
+    let c = card_with(0, lang::text().shortcut, "");
     let area = shortcut_box();
     r.fill_rounded(area, 6.0, rgba(BACK, 1.0));
     if state.capturing {
         r.stroke_rounded(area.inset(1.0), 5.0, 2.0, ink);
     }
     let (text, font) = if state.capturing {
-        ("Pulsa la combinación…", Font::Item)
+        (lang::text().shortcut_waiting, Font::Item)
     } else {
         (state.shortcut_label.as_str(), Font::ItemBold)
     };
     r.text(text, font, rect(area.x + 10.0, area.y, area.w - 20.0, area.h), 1, Align::Left, ink);
     r.text(&state.shortcut_error, Font::Help, rect(c.x + 16.0, c.y + 80.0, c.w - 32.0, 18.0), 1, Align::Left, ink);
 
-    card_with(1, "Inicio", "");
-    card_with(2, "Límite para imágenes", "Borra las imágenes copiadas hace más tiempo. Los textos y los favoritos no se tocan.");
-    card_with(3, "Historial", &state.disk);
-    card_with(4, "Programas excluidos", "Lo que copies en estos programas no se guarda.");
-    card_with(THEMES_CARD, "Tema", "Automático usa Noche si Windows está en modo oscuro.");
+    card_with(1, lang::text().start, "");
+    card_with(2, lang::text().limit, lang::text().limit_help);
+    card_with(3, lang::text().history, &state.disk);
+    card_with(4, lang::text().excluded, lang::text().excluded_help);
+    card_with(THEMES_CARD, lang::text().theme, lang::text().theme_help);
     let c = card(4);
     let bottom = c.y + c.h - 16.0;
     r.fill_rounded(rect(c.x + 16.0, bottom - 32.0, c.w - 32.0 - 100.0, 32.0), 6.0, rgba(BACK, 1.0));
@@ -215,7 +215,7 @@ fn create(app: &Arc<App>, x: i32, y: i32, style: WINDOW_EX_STYLE) -> Option<HWND
         let window = CreateWindowExW(
             WS_EX_CONTROLPARENT | style,
             CLASS,
-            TITLE,
+            &HSTRING::from(lang::text().settings_title),
             STYLE,
             x,
             y,
@@ -281,18 +281,19 @@ fn create_controls(window: HWND) {
     let (button, edit, list) = (w!("BUTTON"), w!("EDIT"), w!("LISTBOX"));
     let tab = WS_TABSTOP.0 as i32;
     let group = WS_GROUP.0 as i32;
-    add(SHORTCUT, button, "Cambiar", BS_OWNERDRAW | tab);
-    add(AUTOSTART, button, "Arrancar con Windows, oculto en la bandeja", BS_AUTOCHECKBOX | tab);
-    add(LIMIT, button, "Nunca", BS_AUTORADIOBUTTON | tab | group);
+    add(SHORTCUT, button, lang::text().shortcut_change, BS_OWNERDRAW | tab);
+    // Windows cuts the last letter of some labels («tray») without a space after it.
+    add(AUTOSTART, button, &format!("{}\u{a0}", lang::text().autostart), BS_AUTOCHECKBOX | tab);
+    add(LIMIT, button, lang::text().never, BS_AUTORADIOBUTTON | tab | group);
     for (i, days) in IMAGE_LIMITS.iter().enumerate() {
-        add(LIMIT + 1 + i as i32, button, &format!("{days} días"), BS_AUTORADIOBUTTON);
+        add(LIMIT + 1 + i as i32, button, &(lang::text().days)(*days), BS_AUTORADIOBUTTON);
     }
-    add(CLEAR, button, "Borrar todo el historial", BS_OWNERDRAW | tab | group);
+    add(CLEAR, button, lang::text().clear, BS_OWNERDRAW | tab | group);
     let list_style = LBS_NOTIFY | LBS_OWNERDRAWFIXED | LBS_HASSTRINGS | LBS_NOINTEGRALHEIGHT;
     add(PROGRAMS, list, "", list_style | tab | WS_VSCROLL.0 as i32);
-    add(REMOVE, button, "Quitar", BS_OWNERDRAW | tab);
+    add(REMOVE, button, lang::text().remove, BS_OWNERDRAW | tab);
     add(NEW_PROGRAM, edit, "", ES_AUTOHSCROLL | tab);
-    add(ADD, button, "Añadir", BS_OWNERDRAW | tab);
+    add(ADD, button, lang::text().add, BS_OWNERDRAW | tab);
     for (i, (_, name)) in theme::choices().enumerate() {
         add(THEME + i as i32, button, name, BS_OWNERDRAW | tab);
     }
@@ -321,7 +322,7 @@ fn set_dpi(dpi: u32) {
         }
     }
     send(PROGRAMS, LB_SETITEMHEIGHT, 0, scale(28.0, dpi) as isize);
-    let hint = HSTRING::from("MiBoveda.exe");
+    let hint = HSTRING::from(lang::text().excluded_example);
     send(NEW_PROGRAM, EM_SETCUEBANNER, 1, hint.as_ptr() as isize);
     unsafe {
         for font in old {
@@ -351,7 +352,7 @@ fn load() {
 fn refresh_disk() {
     let Some(app) = with(|s| s.app.clone()) else { return };
     let used = app.store().disk_usage();
-    with(|s| s.disk = format!("Espacio ocupado: {}", format::bytes(used)));
+    with(|s| s.disk = (lang::text().disk_used)(&format::bytes(used)));
     redraw();
 }
 
@@ -372,7 +373,7 @@ fn show_theme(chosen: &str) {
     for (i, (id, name)) in theme::choices().enumerate() {
         let button = control(THEME + i as i32);
         // Not drawn, but screen readers say it.
-        let text = if id == chosen { format!("{name}, elegido") } else { name.to_string() };
+        let text = if id == chosen { (lang::text().theme_chosen)(name) } else { name.to_string() };
         unsafe {
             let _ = SetWindowTextW(button, &HSTRING::from(text));
             let _ = InvalidateRect(Some(button), None, false);
@@ -397,16 +398,20 @@ fn update_remove_button() {
     let _ = unsafe { EnableWindow(control(REMOVE), selected) };
 }
 
+fn title() -> HSTRING {
+    HSTRING::from(lang::text().settings_title)
+}
+
 fn ask(text: &str) -> bool {
     let answer = unsafe {
-        MessageBoxW(window(), &HSTRING::from(text), TITLE, MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2)
+        MessageBoxW(window(), &HSTRING::from(text), &title(), MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2)
     };
     answer == IDYES
 }
 
 fn report(result: Result<(), String>) {
     if let Err(message) = result {
-        unsafe { MessageBoxW(window(), &HSTRING::from(message), TITLE, MB_OK | MB_ICONWARNING) };
+        unsafe { MessageBoxW(window(), &HSTRING::from(message), &title(), MB_OK | MB_ICONWARNING) };
     }
 }
 
@@ -437,7 +442,7 @@ fn on_command(id: i32, code: u32) {
             }
         }
         CLEAR if code == BN_CLICKED => {
-            if ask("Se borrarán todos los textos e imágenes guardados, también los favoritos. No se puede deshacer.\n\n¿Borrar todo el historial?") {
+            if ask(lang::text().clear_confirm) {
                 report(app.clear_history());
                 refresh_disk();
             }
@@ -484,11 +489,7 @@ fn choose_limit(app: &App, days: Option<u32>) {
     let over = days.map_or(0, |d| app.store().count_images_before(maintenance::image_cutoff(d)).unwrap_or(0));
     // Removing history needs a clear yes.
     let confirmed = over == 0
-        || ask(&format!(
-            "Se borrarán ahora {} imágenes de hace más de {} días. No se puede deshacer.\n\n¿Borrar y aplicar el límite?",
-            format::count(over),
-            days.unwrap_or_default()
-        ));
+        || ask(&(lang::text().limit_confirm)(&format::count(over), days.unwrap_or_default()));
     if confirmed {
         report(app.set_image_limit(days).map(|_| ()));
         refresh_disk();
@@ -500,7 +501,8 @@ fn choose_limit(app: &App, days: Option<u32>) {
 
 fn set_capturing(on: bool) {
     with(|s| s.capturing = on);
-    let _ = unsafe { SetWindowTextW(control(SHORTCUT), if on { w!("Cancelar") } else { w!("Cambiar") }) };
+    let label = if on { lang::text().cancel } else { lang::text().shortcut_change };
+    let _ = unsafe { SetWindowTextW(control(SHORTCUT), &HSTRING::from(label)) };
     let _ = unsafe { InvalidateRect(Some(control(SHORTCUT)), None, false) };
     redraw();
 }
@@ -541,10 +543,10 @@ fn capture_key(key: VIRTUAL_KEY) {
         Some(shortcut) => app.set_shortcut(shortcut).err(),
         None if modifiers.0 == 0 => {
             // Keep waiting.
-            with(|s| s.shortcut_error = "Usa al menos Ctrl, Alt, Mayús o Windows.".into());
+            with(|s| s.shortcut_error = lang::text().shortcut_needs_modifier.into());
             return redraw();
         }
-        None => Some("Esa tecla no se puede usar.".into()),
+        None => Some(lang::text().shortcut_bad_key.into()),
     };
     let label = Shortcut::parse(&app.settings().shortcut).map(|s| s.label());
     with(|s| {
@@ -724,11 +726,56 @@ mod tests {
         }
     }
 
+    /// Every text fits in its place, in every language.
+    #[test]
+    fn texts_fit() {
+        let r = Renderer::new(false).unwrap();
+        let places = places();
+        let width = |id: i32| places.iter().find(|p| p.0 == id).unwrap().1.w;
+        for t in lang::ALL {
+            // The box of a check or radio button takes about 20 pixels.
+            let mut controls = vec![
+                (SHORTCUT, t.shortcut_change.to_string(), 12.0),
+                (SHORTCUT, t.cancel.to_string(), 12.0),
+                (AUTOSTART, t.autostart.to_string(), 24.0),
+                (LIMIT, t.never.to_string(), 24.0),
+                (CLEAR, t.clear.to_string(), 12.0),
+                (REMOVE, t.remove.to_string(), 12.0),
+                (ADD, t.add.to_string(), 12.0),
+            ];
+            controls.extend(IMAGE_LIMITS.iter().map(|&d| (LIMIT, (t.days)(d), 24.0)));
+            for (id, text, margin) in controls {
+                assert!(r.text_width(&text, Font::Button) + margin <= width(id), "{}: {text}", t.code);
+            }
+            for (index, title, help) in [
+                (0, t.shortcut, t.shortcut_taken),
+                (0, t.shortcut, t.shortcut_needs_modifier),
+                (0, t.shortcut, t.shortcut_bad_key),
+                (1, t.start, ""),
+                (2, t.limit, t.limit_help),
+                (3, t.history, ""),
+                (4, t.excluded, t.excluded_help),
+                (THEMES_CARD, t.theme, t.theme_help),
+            ] {
+                let room = card(index).w - 32.0;
+                assert!(r.text_width(title, Font::Group) <= room, "{}: {title}", t.code);
+                let lines = if index == 0 { 1 } else { 2 };
+                assert!(r.lines(help, Font::Help, room) <= lines, "{}: {help}", t.code);
+            }
+        }
+    }
+
     /// Picture of the window, without showing it on screen or taking the focus:
-    /// `$env:CLIPARIUM_SHOT = "ajustes.png"; cargo test settings_picture -- --ignored`
+    /// `$env:CLIPARIUM_SHOT = "settings.png"; cargo test settings_picture -- --ignored`
+    /// (in English with `$env:CLIPARIUM_LANG = "en"`)
     #[test]
     #[ignore = "saves a picture"]
     fn settings_picture() {
+        let code = std::env::var("CLIPARIUM_LANG").unwrap_or("es".into());
+        lang::with(&code, save_picture);
+    }
+
+    fn save_picture() {
         let dir = tempfile::tempdir().unwrap();
         let app = App::for_tests(dir.path());
         super::super::load_control_fonts();
@@ -738,7 +785,7 @@ mod tests {
             let _ = ShowWindow(window, SW_SHOWNOACTIVATE);
             SendMessageW(window, WM_COMMAND, Some(WPARAM(theme as usize)), None);
             assert_eq!(app.settings().theme, "noche");
-            assert_eq!(text_of(control(theme)), "Noche, elegido");
+            assert_eq!(text_of(control(theme)), (lang::text().theme_chosen)(lang::text().themes[1]));
             let mut area = RECT::default();
             GetWindowRect(window, &mut area).unwrap();
             let surface = Surface::new(area.right - area.left, area.bottom - area.top).unwrap();

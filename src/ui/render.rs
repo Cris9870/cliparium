@@ -448,7 +448,7 @@ fn text_formats(dwrite: &IDWriteFactory5) -> Result<HashMap<Font, IDWriteTextFor
                 DWRITE_FONT_STYLE_NORMAL,
                 DWRITE_FONT_STRETCH_NORMAL,
                 size,
-                w!("es"),
+                &windows::core::HSTRING::from(crate::lang::text().code),
             )?;
             // The text sits in the middle of its line, like CSS does.
             let baseline = (line - (ascent + descent) * size) / 2.0 + ascent * size;

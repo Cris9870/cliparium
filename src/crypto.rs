@@ -64,7 +64,7 @@ pub struct OpenFileError;
 
 impl fmt::Display for OpenFileError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "El archivo cifrado está dañado o no es de este historial.")
+        f.write_str(crate::lang::text().file_damaged)
     }
 }
 
@@ -120,20 +120,15 @@ pub enum KeyError {
 
 impl fmt::Display for KeyError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            KeyError::Unreadable => write!(
-                f,
-                "No se pudo abrir la clave del historial. Solo puede abrirla el usuario de Windows que la creó, en este mismo equipo."
-            ),
-            KeyError::Missing => write!(
-                f,
-                "Falta el archivo de la clave, pero el historial existe. No se creará una clave nueva para no perderlo."
-            ),
-            KeyError::Corrupt => write!(f, "El archivo de la clave está dañado."),
-            KeyError::Io(e) => write!(f, "No se pudo leer o guardar la clave: {e}"),
-            KeyError::Random => write!(f, "Windows no pudo generar números aleatorios."),
-            KeyError::Protect => write!(f, "Windows no pudo proteger la clave."),
-        }
+        let text = crate::lang::text();
+        f.write_str(match self {
+            KeyError::Unreadable => text.key_unreadable,
+            KeyError::Missing => text.key_missing,
+            KeyError::Corrupt => text.key_corrupt,
+            KeyError::Io(e) => return f.write_str(&(text.key_io)(&e.to_string())),
+            KeyError::Random => text.key_random,
+            KeyError::Protect => text.key_protect,
+        })
     }
 }
 

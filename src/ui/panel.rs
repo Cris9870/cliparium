@@ -4,15 +4,14 @@
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, MutexGuard};
 
-use super::drawers::{
-    COPIED_ONLY, DELETED, DRAWERS, FAVORITE_ADDED, FAVORITE_REMOVED, FAVORITES, HISTORY_EMPTY, NO_RESULTS,
-};
+use super::drawers::{self, DRAWERS, FAVORITES};
 use super::format::LocalTime;
 use super::geometry::{Geometry, ROW_HEIGHT, TEXT_ROW_HEIGHT};
 use super::months::Months;
 use super::theme::{self, Theme};
 use crate::classify::Drawer;
 use crate::clipboard::now_ms;
+use crate::lang::text;
 use crate::maintenance::UNDO_MS;
 use crate::store::{Counts, Filter, ItemView, Search, Store};
 
@@ -210,16 +209,16 @@ impl Panel {
         let drawer = &DRAWERS[self.current];
         let Ok(overview) = overview else {
             self.geometry = Geometry::default();
-            self.empty_text = "No se pudo leer el historial.";
+            self.empty_text = text().history_unreadable;
             return;
         };
         self.counts = overview.counts;
         self.empty_text = if overview.history_total == 0 {
-            HISTORY_EMPTY
+            text().history_empty
         } else if !filter.search.is_empty() {
-            NO_RESULTS
+            text().no_results
         } else {
-            drawer.empty
+            drawers::empty(self.current)
         };
         let row = if drawer.id == Some(Drawer::Texts) { TEXT_ROW_HEIGHT } else { ROW_HEIGHT };
         self.geometry = Geometry::new(overview.layout, drawer.id == Some(Drawer::Images), row);
@@ -592,7 +591,7 @@ impl Panel {
         if !self.store().delete(id, now_ms()).unwrap_or(false) {
             return Vec::new();
         }
-        self.toast = Some(Toast { text: DELETED, undo: Some(Undo::Delete(id)), closes_window: false });
+        self.toast = Some(Toast { text: text().deleted, undo: Some(Undo::Delete(id)), closes_window: false });
         self.load(false, None);
         vec![Action::PurgeLater, Action::ToastTimer(UNDO_MS as u32)]
     }
@@ -622,8 +621,8 @@ impl Panel {
         };
         let Ok(Some(before)) = changed else { return Vec::new() };
         let (text, undo, ms) = match before {
-            Some(at) => (FAVORITE_REMOVED, Some(Undo::Unfavorite { id, at }), UNDO_MS as u32),
-            None => (FAVORITE_ADDED, None, NOTICE_MS),
+            Some(at) => (text().favorite_removed, Some(Undo::Unfavorite { id, at }), UNDO_MS as u32),
+            None => (text().favorite_added, None, NOTICE_MS),
         };
         self.toast = Some(Toast { text, undo, closes_window: false });
         self.load(false, Some(id));
@@ -640,7 +639,7 @@ impl Panel {
 
     /// The content is on the clipboard, but Ctrl+V could not be sent.
     pub fn copied_only(&mut self) -> Vec<Action> {
-        self.toast = Some(Toast { text: COPIED_ONLY, undo: None, closes_window: true });
+        self.toast = Some(Toast { text: text().copied_only, undo: None, closes_window: true });
         vec![Action::ToastTimer(COPIED_MS)]
     }
 
@@ -717,7 +716,7 @@ mod tests {
         }
         assert_eq!(p.selected, 2, "stops at the last one");
         p.key(Key::Left);
-        assert_eq!(DRAWERS[p.current].name, "Imágenes", "wraps around");
+        assert_eq!(drawers::name(p.current), "Imágenes", "wraps around");
         assert_eq!(p.empty_text, "Todavía no has copiado imágenes.");
         p.key(Key::Right);
         assert_eq!((p.current, p.selected), (0, 0));
@@ -734,7 +733,7 @@ mod tests {
         assert_eq!(p.key(Key::Left), None, "with text, arrows move the text cursor");
         assert_eq!(p.key(Key::Delete), None);
         p.open_drawer(5);
-        assert_eq!((p.query(), p.empty_text), ("ANDINO", NO_RESULTS));
+        assert_eq!((p.query(), p.empty_text), ("ANDINO", text().no_results));
     }
 
     #[test]
@@ -881,7 +880,7 @@ mod tests {
     #[test]
     fn empty_history() {
         let (_dir, mut p) = panel(&[]);
-        assert_eq!(p.empty_text, HISTORY_EMPTY);
+        assert_eq!(p.empty_text, text().history_empty);
         for key in [Key::Down, Key::PageDown, Key::PageUp, Key::Enter, Key::Delete, Key::Favorite, Key::Tab { back: false }] {
             assert_eq!(p.key(key), Some(vec![]), "{key:?}");
         }

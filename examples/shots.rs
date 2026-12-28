@@ -1,7 +1,7 @@
 //! Development only: draws the states of the window to PNG files, without
 //! opening any window, from a made-up history (see the `seed` example).
 //!
-//!   cargo run --example shots -- <folder with a made-up history> <output folder> [scale, 1.5] [readme]
+//!   cargo run --example shots -- <folder with a made-up history> <output folder> [scale, 1.5] [en|es] [readme]
 //!
 //! With `readme`, the ones that `docs/make_images.py` puts together.
 
@@ -9,7 +9,7 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
 use cliparium_lib::clipboard::now_ms;
-use cliparium_lib::crypto;
+use cliparium_lib::{crypto, lang};
 use cliparium_lib::store::Store;
 use cliparium_lib::ui::format::LocalTime;
 use cliparium_lib::ui::paint;
@@ -20,7 +20,7 @@ use cliparium_lib::ui::{theme, thumbs};
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let [dir, out, ..] = args.as_slice() else {
-        return eprintln!("Uso: cargo run --example shots -- <historial ficticio> <carpeta de salida> [escala]");
+        return eprintln!("Uso: cargo run --example shots -- <historial ficticio> <carpeta de salida> [escala] [en|es] [readme]");
     };
     let (dir, out) = (PathBuf::from(dir), PathBuf::from(out));
     // The pictures are not encrypted, so never from the real history.
@@ -29,6 +29,10 @@ fn main() {
         return eprintln!("Esa es la carpeta del historial real. Usa otra.");
     }
     let scale: f64 = args.get(2).and_then(|s| s.parse().ok()).unwrap_or(1.5);
+    // Without a language, the one of Windows.
+    if let Some(code) = args.get(3) {
+        assert!(lang::choose(code), "language: {code}");
+    }
     std::fs::create_dir_all(&out).expect("output folder");
     let key = crypto::load_or_create(&dir, true).expect("key");
     let store = Arc::new(Mutex::new(Store::open(&dir, &key).expect("store")));
@@ -68,7 +72,7 @@ fn main() {
         p.press(RAIL_WIDTH + 30.0, HEADER_HEIGHT + 12.0);
         p.release(RAIL_WIDTH + 30.0, HEADER_HEIGHT + 12.0);
     };
-    if args.get(3).is_some_and(|a| a == "readme") {
+    if args.get(4).is_some_and(|a| a == "readme") {
         return for_readme(&shot, &open_months);
     }
     shot("1-todo", &|_| {});
@@ -128,7 +132,7 @@ fn main() {
         shot("5", &|p| {
             p.typed("andino");
             p.open_drawer(2);
-            p.toast = Some(Toast::notice("Elemento borrado"));
+            p.toast = Some(Toast::notice(lang::text().deleted));
         });
     }
     shot("9-sin-resultados", &|p| {

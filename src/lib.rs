@@ -4,6 +4,7 @@ pub mod clipboard;
 pub mod crypto;
 mod hotkey;
 mod instance;
+pub mod lang;
 mod maintenance;
 mod paste;
 pub mod settings;
@@ -27,6 +28,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
 use windows::core::{HSTRING, w};
 
 use hotkey::Shortcut;
+use lang::text;
 use settings::{IMAGE_LIMITS, Settings};
 use store::Store;
 use ui::{main_window, settings_window, tray};
@@ -86,7 +88,7 @@ impl App {
             return Ok(());
         }
         if !main_window::change_shortcut(shortcut) {
-            return Err("Ese atajo ya lo usa otro programa. Prueba otro.".into());
+            return Err(text().shortcut_taken.into());
         }
         settings.shortcut = shortcut.save();
         self.save_settings(settings)
@@ -108,7 +110,7 @@ impl App {
     /// Saves the limit and applies it at once. Returns how many images were removed.
     pub fn set_image_limit(&self, days: Option<u32>) -> Result<usize, String> {
         if days.is_some_and(|d| !IMAGE_LIMITS.contains(&d)) {
-            return Err("Límite no válido.".into());
+            return Err(text().limit_invalid.into());
         }
         let mut settings = self.settings();
         settings.image_limit_days = days;
@@ -170,18 +172,18 @@ pub fn run() {
         return instance::wake(main_window::CLASS, message);
     };
 
-    let app = match data_dir().ok_or_else(|| "Falta la variable LOCALAPPDATA.".to_string()).and_then(|d| start(&d)) {
+    let app = match data_dir().ok_or_else(|| text().no_data_folder.to_string()).and_then(|d| start(&d)) {
         Ok(app) => app,
         Err(message) => {
             message_box(
-                &format!("{message}\n\nCarpeta de datos: %LOCALAPPDATA%\\{DATA_FOLDER}."),
+                &(text().start_failed)(&message, &format!("%LOCALAPPDATA%\\{DATA_FOLDER}")),
                 MB_OK | MB_ICONERROR,
             );
             std::process::exit(1);
         }
     };
     if let Err(e) = main_window::create(app.clone()) {
-        message_box(&format!("No se pudo crear la ventana: {e}"), MB_OK | MB_ICONERROR);
+        message_box(&(text().window_failed)(&e.to_string()), MB_OK | MB_ICONERROR);
         std::process::exit(1);
     }
     tray::add(app.window());
@@ -192,12 +194,7 @@ pub fn run() {
     let shortcut = Shortcut::parse(&saved);
     if !shortcut.is_some_and(main_window::change_shortcut) {
         let name = shortcut.map_or(saved, |s| s.label());
-        message_box(
-            &format!(
-                "El atajo {name} ya lo usa otro programa, así que Cliparium no puede usarlo.\n\nElige otro en Ajustes."
-            ),
-            MB_OK | MB_ICONWARNING,
-        );
+        message_box(&(text().start_shortcut_taken)(&name), MB_OK | MB_ICONWARNING);
         settings_window::open(&app);
     } else if open_settings {
         settings_window::open(&app);

@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Gestor de portapapeles para Windows 11 (Rust + Win32, dibujado con Direct2D y DirectWrite; un solo exe sin dependencias al ejecutarse). Se llamaba Cajones hasta la 0.5.0. La carpeta de datos, el mutex y los textos de `crypto.rs` conservan ese nombre a propósito: si cambian, el historial de los usuarios deja de abrirse. No usa WebView2 ni Tauri porque se conectaban a internet.
 
-La interfaz va en español; el código, en inglés.
+La interfaz está en inglés y en español, según el idioma de Windows; el código, en inglés.
 
 ## Comandos
 
@@ -14,12 +14,12 @@ Ejecutar desde PowerShell o cmd, no desde Git Bash: el Perl de Git Bash rompe la
 
 | Qué | Comando |
 |---|---|
-| App en desarrollo, con un historial ficticio | `$env:CLIPARIUM_DATA_DIR = "C:\dev\cliparium-demo"; cargo run` (sin la variable, abre el historial real) |
+| App en desarrollo, con un historial ficticio | `$env:CLIPARIUM_DATA_DIR = "C:\dev\cliparium-demo"; cargo run` (sin la variable, abre el historial real). En inglés: `$env:CLIPARIUM_LANG = "en"` |
 | Pruebas | `cargo test`; una sola: `cargo test nombre` (filtra por subcadena) |
 | Pruebas con el portapapeles real | `cargo test -- --ignored --test-threads=1` (sobrescribe el portapapeles) |
 | Lint | `cargo clippy --all-targets` |
 | Crear un historial ficticio | `cargo run --example seed -- C:\dev\cliparium-demo 300` |
-| Capturas de los estados de la ventana, sin abrirla | `cargo run --example shots -- C:\dev\cliparium-demo <salida> 1.5` |
+| Capturas de los estados de la ventana, sin abrirla | `cargo run --example shots -- C:\dev\cliparium-demo <salida> 1.5 en` (o `es`) |
 | Conteos sin contenido | `cargo run --example counts` (historial real) o `-- <carpeta>` |
 | 100,000 elementos y medidas de consultas | `cargo run --release --example seed -- C:\dev\cliparium-100k 100000`; `cargo run --release --example bench -- C:\dev\cliparium-100k` |
 | App optimizada con historial de prueba | `cargo build --profile perf` (release con `debug-assertions`, que habilita `CLIPARIUM_DATA_DIR`) |
@@ -47,6 +47,8 @@ Núcleo, sin interfaz:
 - `source.rs` (programa de origen), `settings.rs` (JSON dentro de la base cifrada), `maintenance.rs` (termina los borrados tras los 5 s de «Deshacer», límite de imágenes cada hora, reclasifica si sube `classify::RULES_VERSION` respetando lo movido a mano).
 
 Windows: `window.rs` (a qué ventana volver, dónde colocar la nuestra), `paste.rs`, `hotkey.rs`, `autostart.rs`, `instance.rs` (una sola; la segunda despierta a la primera; `--ajustes` abre Ajustes), `lib.rs` (`App`, el estado compartido con los hilos, y `run`).
+
+Textos, en `src/lang/`: `en.rs` y `es.rs` llenan la misma estructura `Texts`, así que no compila si falta uno. **Ningún texto visible va suelto en el código**: se pide con `lang::text()`. Las pruebas usan español salvo que pidan otro con `lang::with`; las llamadas `texts_fit` comprueban que todo cabe. Los textos del instalador están en `installer/cliparium.nsi`.
 
 Interfaz, en `src/ui/`:
 

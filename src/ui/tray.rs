@@ -11,10 +11,11 @@ use windows::Win32::UI::Shell::{
     NOTIFYICON_VERSION_4, NOTIFYICONDATAW, NOTIFYICONDATAW_0, Shell_NotifyIconW,
 };
 use windows::Win32::UI::WindowsAndMessaging::*;
-use windows::core::w;
+use windows::core::{HSTRING, w};
 
 use super::{ICON_ID, instance, main_window};
 use crate::clipboard::image::{decode_png, encode_png};
+use crate::lang::text;
 
 const NIN_KEYSELECT: u32 = NIN_SELECT | 1;
 static ICON_PNG: &[u8] = include_bytes!("../../icons/32x32.png");
@@ -35,7 +36,7 @@ fn paused() -> bool {
 
 fn data(window: HWND) -> NOTIFYICONDATAW {
     let paused = paused();
-    let tip = if paused { "Cliparium (captura en pausa)" } else { "Cliparium" };
+    let tip = if paused { text().tray_paused } else { "Cliparium" };
     let mut data = NOTIFYICONDATAW {
         cbSize: size_of::<NOTIFYICONDATAW>() as u32,
         hWnd: window,
@@ -114,13 +115,13 @@ fn menu(window: HWND, at: POINT) {
     let chosen = unsafe {
         let Ok(menu) = CreatePopupMenu() else { return };
         let check = if paused() { MF_CHECKED } else { MF_UNCHECKED };
-        let _ = AppendMenuW(menu, MF_STRING, OPEN, w!("Abrir"));
-        let _ = AppendMenuW(menu, MF_STRING | check, PAUSE, w!("Pausar captura"));
-        let _ = AppendMenuW(menu, MF_STRING, DELETE_LAST, w!("Borrar lo último copiado"));
+        let _ = AppendMenuW(menu, MF_STRING, OPEN, &HSTRING::from(text().tray_open));
+        let _ = AppendMenuW(menu, MF_STRING | check, PAUSE, &HSTRING::from(text().tray_pause));
+        let _ = AppendMenuW(menu, MF_STRING, DELETE_LAST, &HSTRING::from(text().tray_delete_last));
         let _ = AppendMenuW(menu, MF_SEPARATOR, 0, None);
-        let _ = AppendMenuW(menu, MF_STRING, SETTINGS, w!("Ajustes"));
+        let _ = AppendMenuW(menu, MF_STRING, SETTINGS, &HSTRING::from(text().tray_settings));
         let _ = AppendMenuW(menu, MF_SEPARATOR, 0, None);
-        let _ = AppendMenuW(menu, MF_STRING, QUIT, w!("Salir"));
+        let _ = AppendMenuW(menu, MF_STRING, QUIT, &HSTRING::from(text().tray_quit));
         // Without this the menu would stay open when clicking elsewhere.
         let _ = SetForegroundWindow(window);
         let chosen = TrackPopupMenu(menu, TPM_RETURNCMD | TPM_BOTTOMALIGN, at.x, at.y, None, window, None);

@@ -1,10 +1,10 @@
 <div align="center">
 
-<img src="docs/images/logo.png" width="96" alt="Cliparium logo: a small chest with three coloured drawers">
+<img src="docs/images/logo.png" width="96" alt="Cliparium logo: a small chest with three colored drawers">
 
 # Cliparium
 
-**Everything you copy, sorted into coloured drawers.**<br>
+**Everything you copy, sorted into colored drawers.**<br>
 A fast, private clipboard manager for Windows 11.
 
 **English** · [Español](README.es.md)
@@ -15,34 +15,32 @@ A fast, private clipboard manager for Windows 11.
 [![Downloads](https://img.shields.io/github/downloads/Cris9870/cliparium/total?style=flat-square&color=0c7a3e)](https://github.com/Cris9870/cliparium/releases)
 [![MIT license](https://img.shields.io/github/license/Cris9870/cliparium?style=flat-square&color=c93a14)](LICENSE)
 
-<img src="docs/images/hero.png" width="900" alt="Three Cliparium windows: code in the dark theme, the full history in the original theme and images in the vivid theme">
+<img src="docs/images/en/hero.png" width="900" alt="Three Cliparium windows: code in the dark theme, the full history in the original theme and images in the vivid theme">
 
 </div>
 
 Copy as usual. When you need something back, press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd>, pick it and press <kbd>Enter</kbd>: it is pasted right where you were typing.
-
-> [!NOTE]
-> The interface is in Spanish for now. An English version is the most wanted contribution: see [Contributing](#contributing).
 
 ## Why Cliparium
 
 - 🗂️ **It sorts itself.** Links, text, code, commands and images each go to their own drawer.
 - ⚡ **It opens instantly**, next to your text cursor, even with 100,000 items.
 - 🔎 **You just type to search.** Accents and capitals don't matter.
-- ⭐ **Favourites** keep what you paste every day in one place.
+- ⭐ **Favorites** keep what you paste every day in one place.
 - 🔒 **It never goes online.** No account, no telemetry, no updater, and the history is encrypted on your disk.
 - 🎨 **Six themes**, including dark and high contrast.
+- 🌍 **In English and Spanish.** It follows the language of Windows.
 - 🪶 **One small program.** Native Windows code, no browser inside.
 
 ## See it in action
 
 <div align="center">
-<img src="docs/images/demo.gif" width="420" alt="Moving through the history, searching, changing drawers and changing themes">
+<img src="docs/images/en/demo.gif" width="420" alt="Moving through the history, searching, changing drawers and changing themes">
 </div>
 
-| Search as you type | Jump to any month | Favourites at hand |
+| Search as you type | Jump to any month | Favorites at hand |
 | :---: | :---: | :---: |
-| <img src="docs/images/search.png" width="270" alt="Search results for cafe, with matches counted in every drawer"> | <img src="docs/images/months.png" width="270" alt="Month picker with the number of items in each month"> | <img src="docs/images/favorites.png" width="270" alt="Favourites drawer with code, a colour, a link and an image"> |
+| <img src="docs/images/en/search.png" width="270" alt="Search results for cafe, with matches counted in every drawer"> | <img src="docs/images/en/months.png" width="270" alt="Month picker with the number of items in each month"> | <img src="docs/images/en/favorites.png" width="270" alt="Favorites drawer with code, a color, a link and an image"> |
 
 ## Install
 
@@ -76,7 +74,7 @@ You can also [build it yourself](#build-from-source).
 | <kbd>Enter</kbd> or click | Paste |
 | Any letter | Search |
 | <kbd>Page Up</kbd> <kbd>Page Down</kbd> | Previous or next month |
-| <kbd>Ctrl</kbd>+<kbd>D</kbd> | Add to favourites, or remove |
+| <kbd>Ctrl</kbd>+<kbd>D</kbd> | Add to favorites, or remove |
 | <kbd>Delete</kbd> | Delete, with 5 seconds to undo (<kbd>Ctrl</kbd>+<kbd>Z</kbd>) |
 | <kbd>Esc</kbd> | Close |
 
@@ -85,10 +83,10 @@ With the mouse: right-click an item to move it to another drawer, and drag the h
 ## Themes
 
 <div align="center">
-<img src="docs/images/themes.png" width="860" alt="The six themes: Original, Noche (dark), Lienzo (white), Vivo (vivid), Contraste (high contrast) and Tintes (paper tones)">
+<img src="docs/images/en/themes.png" width="860" alt="The six themes: Original, Night (dark), Canvas (white), Vivid, Contrast (high contrast) and Tints (paper tones)">
 </div>
 
-*Original*, *Noche* (dark), *Lienzo* (white), *Vivo* (vivid), *Contraste* (high contrast) and *Tintes* (paper tones). *Automático* follows the light or dark mode of Windows.
+*Original*, *Night* (dark), *Canvas* (white), *Vivid*, *Contrast* (high contrast) and *Tints* (paper tones). *Automatic* follows the light or dark mode of Windows.
 
 ## Privacy
 
@@ -100,7 +98,7 @@ Your clipboard holds passwords, addresses and private messages, so Cliparium is 
 - **Nothing is deleted behind your back.** The history stays until you delete it or set a limit for images.
 
 <div align="center">
-<img src="docs/images/settings.png" width="760" alt="Settings: shortcut, start with Windows, image limit, history, excluded programs and theme">
+<img src="docs/images/en/settings.png" width="760" alt="Settings: shortcut, start with Windows, image limit, history, excluded programs and theme">
 </div>
 
 <details>
@@ -136,7 +134,7 @@ The first build takes several minutes, because SQLCipher and OpenSSL are compile
 
 Ideas, bug reports and pull requests are welcome, in English or Spanish. [Open an issue](https://github.com/Cris9870/cliparium/issues) before a big change so we can talk it over. Good places to start:
 
-- **An English interface**, and other languages after it.
+- **Another language.** Copy [src/lang/en.rs](src/lang/en.rs), translate it and add it to [src/lang/mod.rs](src/lang/mod.rs) and to the installer.
 - Reading the main list with screen readers.
 - Testing on Windows 10.
 

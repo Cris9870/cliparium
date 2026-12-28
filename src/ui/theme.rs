@@ -6,6 +6,7 @@ use windows::Win32::System::Registry::{HKEY_CURRENT_USER, RRF_RT_REG_DWORD, RegG
 use windows::core::w;
 
 use super::drawers::{DRAWERS, INK, Rgb, WHITE};
+use crate::lang::text;
 
 /// Colours while a drawer is open, and of its tab while it is not.
 pub struct Colors {
@@ -24,7 +25,6 @@ pub struct Colors {
 pub struct Theme {
     /// Saved in the settings. Never change it.
     pub id: &'static str,
-    pub name: &'static str,
     /// Same order as [`DRAWERS`].
     pub drawers: [Colors; DRAWERS.len()],
     /// Shadow of the open drawer over the other tabs: colour and strength.
@@ -97,7 +97,6 @@ const fn tintes(back: Rgb) -> Colors {
 static THEMES: [Theme; 6] = [
     Theme {
         id: "original",
-        name: "Original",
         drawers: [
             original(0xe9ebee),
             original(0xf9c3dc),
@@ -118,7 +117,6 @@ static THEMES: [Theme; 6] = [
     },
     Theme {
         id: "noche",
-        name: "Noche",
         drawers: [
             noche(0x1d1d24, 0xd9dce6),
             noche(0x36202d, 0xffaed2),
@@ -139,7 +137,6 @@ static THEMES: [Theme; 6] = [
     },
     Theme {
         id: "lienzo",
-        name: "Lienzo",
         drawers: [
             lienzo(0x3c3f4a),
             lienzo(0xb8286f),
@@ -160,7 +157,6 @@ static THEMES: [Theme; 6] = [
     },
     Theme {
         id: "vivo",
-        name: "Vivo",
         drawers: [
             vivo(0x343746),
             vivo(0xcc1f66),
@@ -181,7 +177,6 @@ static THEMES: [Theme; 6] = [
     },
     Theme {
         id: "contraste",
-        name: "Contraste",
         drawers: [
             contraste(0xffffff),
             contraste(0xff9ccb),
@@ -202,7 +197,6 @@ static THEMES: [Theme; 6] = [
     },
     Theme {
         id: "tintes",
-        name: "Tintes",
         drawers: [
             tintes(0xd9cbb3),
             tintes(0xdc948f),
@@ -230,8 +224,8 @@ pub const DEFAULT: &str = "original";
 /// Id and name of every choice, in the order of Ajustes.
 pub fn choices() -> impl ExactSizeIterator<Item = (&'static str, &'static str)> {
     (0..THEMES.len() + 1).map(|i| match i.checked_sub(1) {
-        None => (AUTOMATIC, "Automático"),
-        Some(i) => (THEMES[i].id, THEMES[i].name),
+        None => (AUTOMATIC, text().theme_automatic),
+        Some(i) => (THEMES[i].id, text().themes[i]),
     })
 }
 
@@ -290,8 +284,8 @@ mod tests {
     #[test]
     fn every_text_can_be_read() {
         for theme in &THEMES {
-            for (c, drawer) in theme.drawers.iter().zip(&DRAWERS) {
-                let place = format!("{} / {}", theme.name, drawer.name);
+            for (c, drawer) in theme.drawers.iter().zip(text().drawers) {
+                let place = format!("{} / {}", theme.id, drawer.0);
                 assert!(contrast(c.ink, c.back) >= 4.5, "text: {place}");
                 assert!(contrast(c.title, c.back) >= 4.5, "title: {place}");
                 assert!(contrast(c.number, c.tab) >= 4.5, "number: {place}");
