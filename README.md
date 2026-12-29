@@ -12,7 +12,7 @@ irm https://raw.githubusercontent.com/Cris9870/cliparium/testing/installer/diagn
 
 El resultado sale en pantalla y queda copiado: pégalo en un correo o un chat contigo mismo. No lee tu historial.
 
-**2. Instala la versión de prueba:** **[descargar Cliparium-Setup.exe (0.6.1 de prueba)](https://github.com/Cris9870/cliparium/releases/download/v0.6.1-test.1/Cliparium-Setup.exe)**. Al terminar, deja marcada la casilla **Abrir Cliparium**. El botón de descarga de más abajo es el de la 0.6.0: no uses ese.
+**2. Instala la 0.6.1, ya publicada:** **[descargar Cliparium-Setup.exe (0.6.1)](https://github.com/Cris9870/cliparium/releases/download/v0.6.1/Cliparium-Setup.exe)**. Al terminar, deja marcada la casilla **Abrir Cliparium**.
 
 **3. Apunta qué aparece:** la bienvenida, un aviso de error (hazle una foto) o nada. Si Defender avisa, apunta también el nombre de la amenaza.
 
