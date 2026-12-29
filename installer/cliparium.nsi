@@ -20,6 +20,7 @@ Unicode true
   !define PANEL "ClipariumPanel"
   !define OLD_PANEL "CajonesPanel"
 !endif
+!define AUTHOR "Cris9870"
 !define RUN_KEY "Software\Microsoft\Windows\CurrentVersion\Run"
 !define OLD_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\${OLD}"
 !define UNINSTALL_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\${PRODUCT}"
@@ -36,10 +37,13 @@ SetCompressor /SOLID lzma
 ManifestDPIAware true
 
 VIProductVersion "${VERSION}.0"
+VIAddVersionKey "CompanyName" "${AUTHOR}"
 VIAddVersionKey "ProductName" "${PRODUCT}"
 VIAddVersionKey "FileDescription" "${PRODUCT} Setup"
 VIAddVersionKey "FileVersion" "${VERSION}"
-VIAddVersionKey "LegalCopyright" ""
+VIAddVersionKey "ProductVersion" "${VERSION}"
+VIAddVersionKey "LegalCopyright" "Copyright (c) 2026 ${AUTHOR}. MIT License."
+VIAddVersionKey "Comments" "https://github.com/Cris9870/cliparium"
 
 !define MUI_ICON "..\icons\icon.ico"
 !define MUI_UNICON "..\icons\icon.ico"
@@ -161,7 +165,7 @@ Section "-Cliparium"
 
   WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayName" "${PRODUCT}"
   WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayVersion" "${VERSION}"
-  WriteRegStr HKCU "${UNINSTALL_KEY}" "Publisher" "${PRODUCT}"
+  WriteRegStr HKCU "${UNINSTALL_KEY}" "Publisher" "${AUTHOR}"
   WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayIcon" "$INSTDIR\cliparium.exe"
   WriteRegStr HKCU "${UNINSTALL_KEY}" "InstallLocation" "$INSTDIR"
   WriteRegStr HKCU "${UNINSTALL_KEY}" "UninstallString" '"$INSTDIR\uninstall.exe"'

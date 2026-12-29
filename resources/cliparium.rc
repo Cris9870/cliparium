@@ -14,11 +14,15 @@ BEGIN
   BEGIN
     BLOCK "0c0a04b0"
     BEGIN
+      VALUE "CompanyName", "Cris9870"
       VALUE "FileDescription", "Cliparium"
       VALUE "ProductName", "Cliparium"
       VALUE "FileVersion", VERSION_TEXT
       VALUE "ProductVersion", VERSION_TEXT
+      VALUE "InternalName", "cliparium"
       VALUE "OriginalFilename", "cliparium.exe"
+      VALUE "LegalCopyright", "Copyright (c) 2026 Cris9870. MIT License."
+      VALUE "Comments", "https://github.com/Cris9870/cliparium"
     END
   END
   BLOCK "VarFileInfo"
